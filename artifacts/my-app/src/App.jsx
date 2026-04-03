@@ -85,7 +85,49 @@ const BASELINE_GROUPS = [
 ];
 
 // ── CONFIG ───────────────────────────────────────────
-const WHOOP = {recovery:73, hrv:68, restingHR:52, sleepScore:85, sleepHours:7.2, strain:8.2};
+const DEFAULT_WHOOP = {recovery:73, hrv:68, restingHR:52, sleepScore:85, sleepHours:7.2, strain:8.2};
+
+function useWHOOP() {
+  const [whoop, setWhoop] = useState(DEFAULT_WHOOP);
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [recoveryRes, sleepRes] = await Promise.all([
+          fetch('/api/whoop/recovery'),
+          fetch('/api/whoop/sleep'),
+        ]);
+        if (recoveryRes.status === 401 || sleepRes.status === 401) {
+          setNeedsAuth(true);
+          setLoading(false);
+          return;
+        }
+        const recoveryData = await recoveryRes.json();
+        const sleepData = await sleepRes.json();
+        const r = recoveryData?.records?.[0]?.score;
+        const s = sleepData?.records?.[0]?.score;
+        if (r || s) {
+          setWhoop({
+            recovery: r?.recovery_score ?? DEFAULT_WHOOP.recovery,
+            hrv: r?.hrv_rmssd_milli != null ? Math.round(r.hrv_rmssd_milli) : DEFAULT_WHOOP.hrv,
+            restingHR: r?.resting_heart_rate ?? DEFAULT_WHOOP.restingHR,
+            sleepScore: s?.sleep_performance_percentage ?? DEFAULT_WHOOP.sleepScore,
+            sleepHours: s?.stage_summary?.total_in_bed_time_milli != null
+              ? +((s.stage_summary.total_in_bed_time_milli / 3600000).toFixed(1))
+              : DEFAULT_WHOOP.sleepHours,
+            strain: DEFAULT_WHOOP.strain,
+          });
+        }
+      } catch {
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+  return { whoop, needsAuth, loading };
+}
 const MUSCLE_TARGETS = {Chest:14,Lats:16,'Upper Back':14,Shoulders:12,Quads:14,Hamstrings:12,Biceps:12,Triceps:12,Core:10};
 const WEEK_MS = 7*24*60*60*1000;
 
@@ -378,12 +420,12 @@ return(
 // ═══════════════════════════════════════════════════
 // DASHBOARD
 // ═══════════════════════════════════════════════════
-function DashboardScreen({setScreen}){
+function DashboardScreen({setScreen, whoop, needsAuth}){
 const[sessions,setSessions]=useState([]);
 const[vol,setVol]=useState(null);
 const[loading,setLoading]=useState(true);
 const[showBaseline,setShowBaseline]=useState(false);
-const t=tier(WHOOP.recovery);
+const t=tier(whoop.recovery);
 
 useEffect(()=>{const s=DB.getSessions(30);setSessions(s);setVol(weekVol(s));setLoading(false);},[]);
 
@@ -405,19 +447,20 @@ return(
 </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
+    {needsAuth&&<a href="/auth/whoop" style={{display:'block',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</a>}
     <Card glow={t.color}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
         <div>
           <Label>WHOOP Recovery</Label>
           <div style={{display:'flex',alignItems:'baseline',gap:4,marginTop:6}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:40,fontWeight:500,color:t.color,lineHeight:1}}>{WHOOP.recovery}</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:40,fontWeight:500,color:t.color,lineHeight:1}}>{whoop.recovery}</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:C.t2}}>/100</span>
           </div>
         </div>
         <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,maxWidth:150,textAlign:'right',lineHeight:1.55}}>{t.msg}</div>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
-        {[{l:'HRV',v:WHOOP.hrv,u:'ms',c:C.green},{l:'RHR',v:WHOOP.restingHR,u:'bpm',c:C.blue},{l:'Sleep',v:WHOOP.sleepHours,u:'h',c:C.purple},{l:'Strain',v:WHOOP.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
+        {[{l:'HRV',v:whoop.hrv,u:'ms',c:C.green},{l:'RHR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Sleep',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
           <div key={l} style={{background:C.bg2,borderRadius:10,padding:'10px 6px',textAlign:'center'}}>
             <Label>{l}</Label>
             <div style={{fontFamily:"'DM Mono',monospace",fontSize:16,fontWeight:500,color:c,marginTop:4}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>
@@ -484,7 +527,7 @@ return(
 // ═══════════════════════════════════════════════════
 // WORKOUT SCREEN
 // ═══════════════════════════════════════════════════
-function WorkoutScreen(){
+function WorkoutScreen({whoop}){
 const[phase,setPhase]=useState('idle');
 const[session,setSession]=useState(null);
 const[exIdx,setExIdx]=useState(0);
@@ -494,7 +537,7 @@ const[hist,setHist]=useState({});
 const[restSecs,setRestSecs]=useState(120);
 const[restNote,setRestNote]=useState(null);
 const startRef=useRef(null);
-const t=tier(WHOOP.recovery);
+const t=tier(whoop.recovery);
 
 const swapExercise=(atIdx,newId)=>{
 setSession(prev=>{
@@ -520,7 +563,7 @@ const exCtx=ids.map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,
 
 ATHLETE: Advanced, body recomposition, 84kg ~20% BF
 GOALS: 100kg Bench Press (priority 1), Single-Arm Pull-Up (gate: need +40kg weighted pullup)
-WHOOP: Recovery ${WHOOP.recovery}/100 (${t.label}), HRV ${WHOOP.hrv}ms, Sleep ${WHOOP.sleepHours}h, Strain ${WHOOP.strain}
+WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}
 WEEKLY VOLUME (done/target): ${volCtx}
 EXERCISE HISTORY: ${exCtx}
 EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
@@ -558,7 +601,7 @@ const h=hist[ex.id]||{};
 const e1=Engine.e1rm(setData.weight,setData.reps);
 const upd={...h,id:ex.id,lastWeight:setData.weight,lastRPE:setData.rpe,lastReps:setData.reps,bestWeight:Math.max(setData.weight,h.bestWeight||0),bestE1RM:Math.max(e1,h.bestE1RM||0),e1rmHistory:[...(h.e1rmHistory||[]).slice(-11),{value:e1,date:new Date().toISOString()}],sessionCount:(h.sessionCount||0)+1,plateau:Engine.plateau([...(h.e1rmHistory||[]).slice(-2),{value:e1}])};
 DB.saveEx(ex.id,upd);setHist(p=>({...p,[ex.id]:upd}));
-setRestNote(Engine.progressNote(setData.rpe));setRestSecs(Engine.rest(ex.cat,setData.rpe,WHOOP.recovery));
+setRestNote(Engine.progressNote(setData.rpe));setRestSecs(Engine.rest(ex.cat,setData.rpe,whoop.recovery));
 const last=setIdx>=ex.targetSets-1,lastEx=exIdx>=session.exercises.length-1;
 setPhase(last&&lastEx?'resting_final':'resting');
 };
@@ -573,7 +616,7 @@ setPhase('active');
 const completeSess=()=>{
 const dur=Math.round((Date.now()-startRef.current)/60000);
 const all=Object.values(loggedSets);
-const rec={sessionLabel:session.sessionLabel,summary:session.summary,completedAt:new Date().toISOString(),durationMin:dur,totalSets:all.length,totalVolume:all.reduce((a,s)=>a+s.weight*s.reps,0),whoopRecovery:WHOOP.recovery,exercises:session.exercises.map((ex,i)=>({id:ex.id,name:ex.name,completedSets:Object.keys(loggedSets).filter(k=>k.startsWith(`${i}-`)).length,sets:Object.entries(loggedSets).filter(([k])=>k.startsWith(`${i}-`)).map(([,v])=>v)}))};
+const rec={sessionLabel:session.sessionLabel,summary:session.summary,completedAt:new Date().toISOString(),durationMin:dur,totalSets:all.length,totalVolume:all.reduce((a,s)=>a+s.weight*s.reps,0),whoopRecovery:whoop.recovery,exercises:session.exercises.map((ex,i)=>({id:ex.id,name:ex.name,completedSets:Object.keys(loggedSets).filter(k=>k.startsWith(`${i}-`)).length,sets:Object.entries(loggedSets).filter(([k])=>k.startsWith(`${i}-`)).map(([,v])=>v)}))};
 DB.saveSess(rec);setSession(p=>({...p,_record:rec}));setPhase('complete');
 };
 
@@ -586,7 +629,7 @@ if(phase==='idle')return(
 <Card glow={t.color} style={{marginBottom:12}}>
 <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6}}>
 <div style={{width:10,height:10,borderRadius:'50%',background:t.color,boxShadow:`0 0 10px ${t.color}`}}/>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,color:t.color,fontWeight:600}}>Recovery {WHOOP.recovery} — {t.label}</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,color:t.color,fontWeight:600}}>Recovery {whoop.recovery} — {t.label}</div>
 </div>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6}}>{t.msg}</div>
 </Card>
@@ -609,7 +652,7 @@ if(phase==='overview')return(
 <div style={{padding:'24px 20px 100px',animation:'slideUp 0.3s ease'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
 <div><Label>{session.sessionLabel}</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Today's Session</div></div>
-<Pill color={t.color}>{WHOOP.recovery}</Pill>
+<Pill color={t.color}>{whoop.recovery}</Pill>
 </div>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:16,padding:'12px 14px',background:C.bg2,borderRadius:10}}>{session.summary}</div>
 <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
@@ -689,7 +732,7 @@ const progressPct=((exIdx+completedThisEx/ex.targetSets)/session.exercises.lengt
 return(
 <div style={{animation:'fadeIn 0.2s ease'}}>
 <div style={{padding:'16px 18px 0'}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><Label>{session.sessionLabel}</Label><Pill color={t.color}>{WHOOP.recovery}</Pill></div>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><Label>{session.sessionLabel}</Label><Pill color={t.color}>{whoop.recovery}</Pill></div>
 <div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:12}}><div style={{height:'100%',width:`${progressPct}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
 <div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:10,scrollbarWidth:'none'}}>
 {session.exercises.map((e,i)=><div key={i} style={{background:i===exIdx?C.green+'20':i<exIdx?C.bg3:C.bg2,border:`1px solid ${i===exIdx?C.green+'55':C.border}`,borderRadius:6,padding:'4px 10px',flexShrink:0}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:i===exIdx?C.green:C.t2}}>{i<exIdx?'✓ ':''}{e.name.split(' ').slice(-1)[0]}</span></div>)}
@@ -796,7 +839,7 @@ return(
 // ═══════════════════════════════════════════════════
 // ANALYTICS SCREEN
 // ═══════════════════════════════════════════════════
-function AnalyticsScreen(){
+function AnalyticsScreen({whoop}){
 const[tab,setTab]=useState('strength');
 const[sessions,setSessions]=useState([]);
 const[bodyLog,setBodyLog]=useState([]);
@@ -811,7 +854,7 @@ const logBody=()=>{if(!entry.weight)return;DB.addBody({weight:parseFloat(entry.w
 
 const benchChart=hist.bench_press?.e1rmHistory?.map((e,i)=>({w:`S${i+1}`,v:Math.round(e.value)}))||[];
 const volChart=sessions.slice(0,8).reverse().map((s,i)=>({w:`W${i+1}`,v:Math.round(s.totalVolume/1000)}));
-const hrvData=[{d:'M',v:71},{d:'T',v:65},{d:'W',v:74},{d:'T',v:58},{d:'F',v:62},{d:'S',v:69},{d:'S',v:WHOOP.hrv}];
+const hrvData=[{d:'M',v:71},{d:'T',v:65},{d:'W',v:74},{d:'T',v:58},{d:'F',v:62},{d:'S',v:69},{d:'S',v:whoop.hrv}];
 
 return(
 <div style={{padding:'24px 20px 100px',animation:'fadeIn 0.3s ease'}}>
@@ -858,11 +901,11 @@ return(
   {tab==='recovery'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
     <Card glow={C.green}>
       <Label>7-Day HRV</Label>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{WHOOP.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{whoop.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div>
       <div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div>
     </Card>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-      {[{l:'Sleep Score',v:WHOOP.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:WHOOP.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:WHOOP.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:WHOOP.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
+      {[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
         <Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>
       ))}
     </div>
@@ -889,14 +932,15 @@ return(
 // ═══════════════════════════════════════════════════
 export default function App(){
 const[screen,setScreen]=useState('dashboard');
+const{whoop,needsAuth}=useWHOOP();
 return(
 <div style={{fontFamily:"'Outfit',sans-serif",background:C.bg0,minHeight:'100vh',maxWidth:430,margin:'0 auto'}}>
 <GlobalStyles/>
 <div style={{paddingBottom:68}}>
-{screen==='dashboard'&&<DashboardScreen setScreen={setScreen}/>}
-{screen==='workout'&&<WorkoutScreen/>}
+{screen==='dashboard'&&<DashboardScreen setScreen={setScreen} whoop={whoop} needsAuth={needsAuth}/>}
+{screen==='workout'&&<WorkoutScreen whoop={whoop}/>}
 {screen==='goals'&&<GoalsScreen/>}
-{screen==='analytics'&&<AnalyticsScreen/>}
+{screen==='analytics'&&<AnalyticsScreen whoop={whoop}/>}
 </div>
 <BottomNav screen={screen} setScreen={setScreen}/>
 </div>

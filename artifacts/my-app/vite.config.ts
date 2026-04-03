@@ -66,6 +66,11 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+    proxy: {
+      '/api': 'http://localhost:3001',
+      '/auth': 'http://localhost:3001',
+      '/callback': 'http://localhost:3001',
+    },
   },
   preview: {
     port,
