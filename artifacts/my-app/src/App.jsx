@@ -171,7 +171,8 @@ return<nav style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:430,margin:
 <span style={{fontSize:18,color:screen===t.id?C.green:C.t2,transition:'color 0.2s'}}>{t.icon}</span>
 <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,letterSpacing:'0.1em',color:screen===t.id?C.green:C.t2,textTransform:'uppercase'}}>{t.label}</span>
 </button>)}
-</nav>;
+
+  </nav>;
 }
 
 // ═══════════════════════════════════════════════════
@@ -210,6 +211,7 @@ return(
 <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+{/* Header */}
 <div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexShrink:0}}>
 <div>
 <Label>Setup</Label>
@@ -251,7 +253,7 @@ return(
 ))}
 </div>
 <div style={{padding:'0 20px 24px',flexShrink:0}}>
-<Btn onClick={saveAll} disabled={saving}>{saving?'Saving…':saved?'✓ Baseline Saved!':'Save Baseline & Seed Engine'}</Btn>
+<Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Baseline Saved!':'Save Baseline & Seed Engine'}</Btn>
 </div>
 </div>
 </div>
@@ -342,7 +344,7 @@ r.onstart=()=>setListening(true);r.onend=()=>setListening(false);
 r.onresult=async e=>{
 const text=e.results[0][0].transcript;setVoiceText(text);setParsing(true);
 try{
-const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':import.meta.env.VITE_ANTHROPIC_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
 const d=await res.json();const p=JSON.parse(d.content[0].text.replace(/`json|`/g,'').trim());
 if(p.weight_kg)setWeight(p.weight_kg);if(p.reps)setReps(p.reps);if(p.rpe)setRpe(p.rpe);
 }catch{}finally{setParsing(false);}
@@ -357,7 +359,7 @@ return(
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
 <Label>Set {setNum} of {totalSets}</Label>
 <button onClick={handleVoice} style={{background:listening?C.red+'20':C.green+'18',border:`1px solid ${listening?C.red+'55':C.green+'44'}`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:listening?C.red:C.green,animation:listening?'pulse 1s infinite':'none'}}>
-{parsing?'⟳ parsing…':listening?'◉ listening…':'🎙 voice'}
+{parsing?'⟳ parsing...':listening?'◉ listening...':'🎙 voice'}
 </button>
 </div>
 {voiceText&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:10,padding:'6px 10px',background:C.bg2,borderRadius:6}}>"{voiceText}"</div>}
@@ -402,79 +404,80 @@ return(
 </div>
 </div>
 
-<div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-<Card glow={t.color}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
-<div>
-<Label>WHOOP Recovery</Label>
-<div style={{display:'flex',alignItems:'baseline',gap:4,marginTop:6}}>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:40,fontWeight:500,color:t.color,lineHeight:1}}>{WHOOP.recovery}</span>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:C.t2}}>/100</span>
-</div>
-</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,maxWidth:150,textAlign:'right',lineHeight:1.55}}>{t.msg}</div>
-</div>
-<div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
-{[{l:'HRV',v:WHOOP.hrv,u:'ms',c:C.green},{l:'RHR',v:WHOOP.restingHR,u:'bpm',c:C.blue},{l:'Sleep',v:WHOOP.sleepHours,u:'h',c:C.purple},{l:'Strain',v:WHOOP.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
-<div key={l} style={{background:C.bg2,borderRadius:10,padding:'10px 6px',textAlign:'center'}}>
-<Label>{l}</Label>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:16,fontWeight:500,color:c,marginTop:4}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>
-</div>
-))}
-</div>
-</Card>
+  <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
+    <Card glow={t.color}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
+        <div>
+          <Label>WHOOP Recovery</Label>
+          <div style={{display:'flex',alignItems:'baseline',gap:4,marginTop:6}}>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:40,fontWeight:500,color:t.color,lineHeight:1}}>{WHOOP.recovery}</span>
+            <span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:C.t2}}>/100</span>
+          </div>
+        </div>
+        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,maxWidth:150,textAlign:'right',lineHeight:1.55}}>{t.msg}</div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
+        {[{l:'HRV',v:WHOOP.hrv,u:'ms',c:C.green},{l:'RHR',v:WHOOP.restingHR,u:'bpm',c:C.blue},{l:'Sleep',v:WHOOP.sleepHours,u:'h',c:C.purple},{l:'Strain',v:WHOOP.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
+          <div key={l} style={{background:C.bg2,borderRadius:10,padding:'10px 6px',textAlign:'center'}}>
+            <Label>{l}</Label>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:16,fontWeight:500,color:c,marginTop:4}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>
+          </div>
+        ))}
+      </div>
+    </Card>
 
-<Card>
-<Label>Recommended Today</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:17,fontWeight:700,color:C.t0,margin:'8px 0 6px'}}>{loading?'—':topNeeds||'All targets on track'}</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>
-{loading?'Loading history…':sessions.length===0?'No sessions yet. Tap ⊕ Baseline to seed your starting weights, then generate your first session.':'Volume debt from stored training history. Session will target highest-debt muscles.'}
-</div>
-<Btn onClick={()=>setScreen('workout')}>{sessions.length===0?'Start First Session →':'Generate Today\'s Session →'}</Btn>
-</Card>
+    <Card>
+      <Label>Recommended Today</Label>
+      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:17,fontWeight:700,color:C.t0,margin:'8px 0 6px'}}>{loading?'—':topNeeds||'All targets on track'}</div>
+      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>
+        {loading?'Loading history...':sessions.length===0?'No sessions yet. Tap ⊕ Baseline to seed your starting weights, then generate your first session.':'Volume debt from stored training history. Session will target highest-debt muscles.'}
+      </div>
+      <Btn onClick={()=>setScreen('workout')}>{sessions.length===0?'Start First Session →':'Generate Today\'s Session →'}</Btn>
+    </Card>
 
-{sessions.length===0&&(
-<Card glow={C.purple}>
-<Label color={C.purple}>Recommended First Step</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,margin:'8px 0 6px'}}>Set Your Strength Baseline</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>Log your current lifts so the app knows your starting strength. This seeds the progressive overload engine and ensures accurate weight suggestions from session one.</div>
-<Btn onClick={()=>setShowBaseline(true)} variant="blue">Open Strength Baseline →</Btn>
-</Card>
-)}
+    {sessions.length===0&&(
+      <Card glow={C.purple}>
+        <Label color={C.purple}>Recommended First Step</Label>
+        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,margin:'8px 0 6px'}}>Set Your Strength Baseline</div>
+        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>Log your current lifts so the app knows your starting strength. This seeds the progressive overload engine and ensures accurate weight suggestions from session one.</div>
+        <Btn onClick={()=>setShowBaseline(true)} variant="blue">Open Strength Baseline →</Btn>
+      </Card>
+    )}
 
-{loading?<Card style={{display:'flex',justifyContent:'center',padding:32}}><Spinner/></Card>:(
-<Card>
-<div style={{display:'flex',justifyContent:'space-between',marginBottom:14}}><Label>Weekly Volume</Label><Label color={C.t2}>done / target sets</Label></div>
-{debt.map(({m,done,target,pct,debt:d})=>(
-<div key={m} style={{marginBottom:10}}>
-<div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
-<span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:pct<25?C.red:pct<60?C.amber:C.green}}>{m}</span>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{done}/{target}{d>0&&<span style={{color:C.amber}}> −{d}</span>}</span>
-</div>
-<div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:pct<25?C.red:pct<60?C.amber:C.green,borderRadius:2,transition:'width 0.7s ease'}}/></div>
-</div>
-))}
-</Card>
-)}
+    {loading?<Card style={{display:'flex',justifyContent:'center',padding:32}}><Spinner/></Card>:(
+      <Card>
+        <div style={{display:'flex',justifyContent:'space-between',marginBottom:14}}><Label>Weekly Volume</Label><Label color={C.t2}>done / target sets</Label></div>
+        {debt.map(({m,done,target,pct,debt:d})=>(
+          <div key={m} style={{marginBottom:10}}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
+              <span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:pct<25?C.red:pct<60?C.amber:C.green}}>{m}</span>
+              <span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{done}/{target}{d>0&&<span style={{color:C.amber}}> −{d}</span>}</span>
+            </div>
+            <div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:pct<25?C.red:pct<60?C.amber:C.green,borderRadius:2,transition:'width 0.7s ease'}}/></div>
+          </div>
+        ))}
+      </Card>
+    )}
 
-{sessions.length>0&&(
-<Card>
-<Label>Recent Sessions</Label>
-<div style={{display:'flex',flexDirection:'column',gap:8,marginTop:10}}>
-{sessions.slice(0,4).map((s,i)=>(
-<div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'9px 12px',background:C.bg2,borderRadius:10}}>
-<div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{s.sessionLabel}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{fmtDate(s.completedAt)} · {s.totalSets} sets · {Math.round(s.totalVolume/1000)}k kg</div>
+    {sessions.length>0&&(
+      <Card>
+        <Label>Recent Sessions</Label>
+        <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:10}}>
+          {sessions.slice(0,4).map((s,i)=>(
+            <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'9px 12px',background:C.bg2,borderRadius:10}}>
+              <div>
+                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{s.sessionLabel}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{fmtDate(s.completedAt)} · {s.totalSets} sets · {Math.round(s.totalVolume/1000)}k kg</div>
+              </div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{s.durationMin}m</div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    )}
+  </div>
 </div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{s.durationMin}m</div>
-</div>
-))}
-</div>
-</Card>
-)}
-</div>
-</div>
+
 );
 }
 
@@ -513,7 +516,7 @@ const histories={};
 Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
 const exCtx=ids.map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat);return`${id}: last=${h.lastWeight||EX[id].def}kg rpe=${h.lastRPE||'?'} → suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
 
-const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`You are an elite S&C coach. Generate a personalised workout.
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':import.meta.env.VITE_ANTHROPIC_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`You are an elite S&C coach. Generate a personalised workout.
 
 ATHLETE: Advanced, body recomposition, 84kg ~20% BF
 GOALS: 100kg Bench Press (priority 1), Single-Arm Pull-Up (gate: need +40kg weighted pullup)
@@ -523,6 +526,7 @@ EXERCISE HISTORY: ${exCtx}
 EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
 
 RULES:
+
 - Prioritise muscles furthest behind weekly volume target
 - Include bench_press or weighted_pullup to serve active goals
 - ${t.label==='RED'?'DELOAD: 70% weights, −1 set each':'FULL: use suggested weights and sets'}
@@ -532,18 +536,19 @@ RULES:
 Return ONLY JSON:
 {"sessionLabel":"Push|Pull|Legs|Upper|Lower|Full Body","summary":"one sentence","exercises":[{"id":"exact_id","targetSets":4,"targetReps":5,"suggestedWeight":82.5,"targetRPE":8,"coachNote":"one cue"}]}`}]})});
 
-const data=await res.json();
-const raw=data.content.find(b=>b.type==='text')?.text||'{}';
-const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
-const enriched={...parsed,exercises:parsed.exercises.map(e=>({...EX[e.id],...e}))};
-setHist(histories);setSession(enriched);startRef.current=Date.now();setPhase('overview');
+  const data=await res.json();
+  const raw=data.content.find(b=>b.type==='text')?.text||'{}';
+  const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
+  const enriched={...parsed,exercises:parsed.exercises.map(e=>({...EX[e.id],...e}))};
+  setHist(histories);setSession(enriched);startRef.current=Date.now();setPhase('overview');
 }catch(err){
-console.error(err);
-const fallbackIds=['bench_press','squat','weighted_pullup','ohp','face_pull','tricep_pushdown'];
-const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-const fb={sessionLabel:'Push + Legs',summary:'Bench press (100kg goal) + Squats. Full intensity — green recovery.',exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat)||EX[id].def}))};
-setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
+  console.error(err);
+  const fallbackIds=['bench_press','squat','weighted_pullup','ohp','face_pull','tricep_pushdown'];
+  const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
+  const fb={sessionLabel:'Push + Legs',summary:'Bench press (100kg goal) + Squats. Full intensity — green recovery.',exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat)||EX[id].def}))};
+  setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
 }
+
 };
 
 const handleLogSet=(setData)=>{
@@ -594,7 +599,7 @@ if(phase==='idle')return(
 if(phase==='generating')return(
 <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'70vh',gap:16}}>
 <Spinner size={40}/>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:600,color:C.t0}}>Building your session…</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:600,color:C.t0}}>Building your session...</div>
 <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',maxWidth:260,lineHeight:1.8}}>Loading stored history · volume debt · progressive overload calculations</div>
 </div>
 );
@@ -691,38 +696,39 @@ return(
 </div>
 </div>
 
-<div style={{padding:'0 18px 10px'}}>
-<Card glow={ex.goal?C.green:null}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
-<div style={{flex:1}}>
-<div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:ex.goal?8:0}}>
-{ex.goal&&<Pill color={C.green}>{ex.goal}</Pill>}
+  <div style={{padding:'0 18px 10px'}}>
+    <Card glow={ex.goal?C.green:null}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+        <div style={{flex:1}}>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:ex.goal?8:0}}>
+            {ex.goal&&<Pill color={C.green}>{ex.goal}</Pill>}
+          </div>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0}}>{ex.name}</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{ex.muscles?.join(' · ')}</div>
+        </div>
+        <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
+          <div style={{textAlign:'right'}}>
+            <Label>Set</Label>
+            <div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{setIdx+1}<span style={{fontSize:14,color:C.t2}}>/{ex.targetSets}</span></div>
+          </div>
+          <ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapExercise(exIdx,newId)}/>
+        </div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+        {[{l:'Suggested',v:`${ex.suggestedWeight||ex.def}kg`,c:C.green},{l:'Target Reps',v:ex.targetReps||ex.reps,c:C.t0},{l:'Target RPE',v:ex.targetRPE||ex.rpe,c:C.amber}].map(({l,v,c})=>(
+          <div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
+        ))}
+      </div>
+      {exHistory.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {exHistory.lastWeight}kg × {exHistory.lastReps} @ RPE {exHistory.lastRPE} · e1RM {Engine.e1rm(exHistory.lastWeight,exHistory.lastReps||ex.reps)}kg</div>}
+    </Card>
+    <div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
+      <Label color={C.blue}>Coach</Label>
+      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{ex.coachNote||'Controlled eccentric. Full range of motion every rep.'}</div>
+    </div>
+  </div>
+  <SetLogger exercise={ex} history={exHistory} setNum={setIdx+1} totalSets={ex.targetSets} onLog={handleLogSet}/>
 </div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0}}>{ex.name}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{ex.muscles?.join(' · ')}</div>
-</div>
-<div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
-<div style={{textAlign:'right'}}>
-<Label>Set</Label>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{setIdx+1}<span style={{fontSize:14,color:C.t2}}>/{ex.targetSets}</span></div>
-</div>
-<ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapExercise(exIdx,newId)}/>
-</div>
-</div>
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
-{[{l:'Suggested',v:`${ex.suggestedWeight||ex.def}kg`,c:C.green},{l:'Target Reps',v:ex.targetReps||ex.reps,c:C.t0},{l:'Target RPE',v:ex.targetRPE||ex.rpe,c:C.amber}].map(({l,v,c})=>(
-<div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
-))}
-</div>
-{exHistory.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {exHistory.lastWeight}kg × {exHistory.lastReps} @ RPE {exHistory.lastRPE} · e1RM {Engine.e1rm(exHistory.lastWeight,exHistory.lastReps||ex.reps)}kg</div>}
-</Card>
-<div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
-<Label color={C.blue}>Coach</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{ex.coachNote||'Controlled eccentric. Full range of motion every rep.'}</div>
-</div>
-</div>
-<SetLogger exercise={ex} history={exHistory} setNum={setIdx+1} totalSets={ex.targetSets} onLog={handleLogSet}/>
-</div>
+
 );
 }
 
@@ -814,66 +820,67 @@ return(
 {['strength','volume','recovery','body'].map(t=><button key={t} onClick={()=>setTab(t)} style={{background:tab===t?C.green+'20':C.bg2,border:`1px solid ${tab===t?C.green+'55':C.border}`,borderRadius:8,padding:'8px 16px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:tab===t?C.green:C.t2,textTransform:'capitalize',whiteSpace:'nowrap',flexShrink:0}}>{t}</button>)}
 </div>
 
-{loading?<div style={{display:'flex',justifyContent:'center',padding:40}}><Spinner/></div>:(<>
+  {loading?<div style={{display:'flex',justifyContent:'center',padding:40}}><Spinner/></div>:(<>
 
-{tab==='strength'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-<Card>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
-<div><Label>Bench Press — Best e1RM</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,fontWeight:500,color:C.green,marginTop:6,lineHeight:1}}>{hist.bench_press?.bestE1RM?Math.round(hist.bench_press.bestE1RM):'—'}<span style={{fontSize:14,color:C.t2}}>kg</span></div></div>
-<div style={{textAlign:'right'}}><Pill color={C.green}>Goal: 100kg</Pill><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>{hist.bench_press?.sessionCount||0} sets logged</div></div>
-</div>
-{benchChart.length>1?<div style={{height:150}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={benchChart}><defs><linearGradient id="bc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.25}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={30}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2.5} fill="url(#bc)" dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log bench press sets to build this chart</div>}
-</Card>
-<Card>
-<Label>Weighted Pull-Up — Best</Label>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:30,color:C.purple,margin:'8px 0'}}>{hist.weighted_pullup?.bestWeight?`+${hist.weighted_pullup.bestWeight}kg`:'—'}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:8}}>Gate: +40kg needed for single-arm progressions</div>
-{hist.weighted_pullup?.bestWeight&&<div style={{height:5,background:C.bg2,borderRadius:3,overflow:'hidden'}}><div style={{height:'100%',width:`${Math.min(100,(hist.weighted_pullup.bestWeight/40)*100)}%`,background:C.purple,borderRadius:3}}/></div>}
-</Card>
-</div>}
+  {tab==='strength'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Card>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
+        <div><Label>Bench Press — Best e1RM</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,fontWeight:500,color:C.green,marginTop:6,lineHeight:1}}>{hist.bench_press?.bestE1RM?Math.round(hist.bench_press.bestE1RM):'—'}<span style={{fontSize:14,color:C.t2}}>kg</span></div></div>
+        <div style={{textAlign:'right'}}><Pill color={C.green}>Goal: 100kg</Pill><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>{hist.bench_press?.sessionCount||0} sets logged</div></div>
+      </div>
+      {benchChart.length>1?<div style={{height:150}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={benchChart}><defs><linearGradient id="bc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.25}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={30}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2.5} fill="url(#bc)" dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log bench press sets to build this chart</div>}
+    </Card>
+    <Card>
+      <Label>Weighted Pull-Up — Best</Label>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:30,color:C.purple,margin:'8px 0'}}>{hist.weighted_pullup?.bestWeight?`+${hist.weighted_pullup.bestWeight}kg`:'—'}</div>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:8}}>Gate: +40kg needed for single-arm progressions</div>
+      {hist.weighted_pullup?.bestWeight&&<div style={{height:5,background:C.bg2,borderRadius:3,overflow:'hidden'}}><div style={{height:'100%',width:`${Math.min(100,(hist.weighted_pullup.bestWeight/40)*100)}%`,background:C.purple,borderRadius:3}}/></div>}
+    </Card>
+  </div>}
 
-{tab==='volume'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-<Card>
-<Label>Session Volume — total kg lifted</Label>
-{volChart.length>1?<div style={{height:150,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><BarChart data={volChart}><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Bar dataKey="v" radius={[4,4,0,0]} fill={C.blue} opacity={0.85} name="Volume (k kg)"/></BarChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log sessions to see volume chart</div>}
-</Card>
-<Card>
-<Label>This Week — Real Volume vs Target</Label>
-<div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
-{Object.entries(MUSCLE_TARGETS).map(([m,target])=>{
-const done=sessions.filter(s=>new Date(s.completedAt).getTime()>Date.now()-WEEK_MS).reduce((acc,s)=>acc+(s.exercises?.reduce((a,e)=>{const d=EX[e.id];return a+((d?.muscles?.includes(m)?e.completedSets:0)||0);},0)||0),0);
-const pct=Math.min(100,Math.round((done/target)*100)),col=pct<25?C.red:pct<60?C.amber:C.green;
-return<div key={m}><div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t0}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:col}}>{done}/{target}</span></div><div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:col,borderRadius:2}}/></div></div>;
-})}
-</div>
-</Card>
-</div>}
+  {tab==='volume'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Card>
+      <Label>Session Volume — total kg lifted</Label>
+      {volChart.length>1?<div style={{height:150,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><BarChart data={volChart}><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Bar dataKey="v" radius={[4,4,0,0]} fill={C.blue} opacity={0.85} name="Volume (k kg)"/></BarChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log sessions to see volume chart</div>}
+    </Card>
+    <Card>
+      <Label>This Week — Real Volume vs Target</Label>
+      <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
+        {Object.entries(MUSCLE_TARGETS).map(([m,target])=>{
+          const done=sessions.filter(s=>new Date(s.completedAt).getTime()>Date.now()-WEEK_MS).reduce((acc,s)=>acc+(s.exercises?.reduce((a,e)=>{const d=EX[e.id];return a+((d?.muscles?.includes(m)?e.completedSets:0)||0);},0)||0),0);
+          const pct=Math.min(100,Math.round((done/target)*100)),col=pct<25?C.red:pct<60?C.amber:C.green;
+          return<div key={m}><div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t0}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:col}}>{done}/{target}</span></div><div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:col,borderRadius:2}}/></div></div>;
+        })}
+      </div>
+    </Card>
+  </div>}
 
-{tab==='recovery'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-<Card glow={C.green}>
-<Label>7-Day HRV</Label>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{WHOOP.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div>
-<div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div>
-</Card>
-<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-{[{l:'Sleep Score',v:WHOOP.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:WHOOP.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:WHOOP.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:WHOOP.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
-<Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>
-))}
-</div>
-</div>}
+  {tab==='recovery'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Card glow={C.green}>
+      <Label>7-Day HRV</Label>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{WHOOP.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div>
+      <div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div>
+    </Card>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+      {[{l:'Sleep Score',v:WHOOP.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:WHOOP.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:WHOOP.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:WHOOP.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
+        <Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>
+      ))}
+    </div>
+  </div>}
 
-{tab==='body'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-<Label color={C.t1}>Body Composition</Label>
-<button onClick={()=>setShowLog(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ Log</button>
-</div>
-{showLog&&<Card><Label>Log Today</Label><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginTop:10,marginBottom:12}}>{[{l:'Weight (kg)',k:'weight',ph:'84.0'},{l:'Body Fat %',k:'bf',ph:'19.8'}].map(({l,k,ph})=><div key={k}><Label>{l}</Label><input type="number" step="0.1" value={entry[k]} onChange={e=>setEntry(p=>({...p,[k]:e.target.value}))} placeholder={ph} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>)}</div><div style={{display:'flex',gap:8}}><Btn onClick={()=>setShowLog(false)} variant="ghost" small>Cancel</Btn><Btn onClick={logBody} small>Save</Btn></div></Card>}
-{bodyLog.length>1?<Card><Label>Weight & Body Fat</Label><div style={{height:160,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={bodyLog}><XAxis dataKey="date" tickFormatter={d=>d?.slice(5)} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis yAxisId="bw" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><YAxis yAxisId="bf" orientation="right" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/><Line yAxisId="bw" type="monotone" dataKey="weight" stroke={C.blue} strokeWidth={2} dot={{fill:C.blue,r:3}} name="Weight (kg)"/><Line yAxisId="bf" type="monotone" dataKey="bf" stroke={C.amber} strokeWidth={2} dot={{fill:C.amber,r:3}} name="BF %" strokeDasharray="4 2"/></LineChart></ResponsiveContainer></div></Card>:<Card><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:20}}>Log measurements to see trend</div></Card>}
-{bodyLog.length>0&&(()=>{const l=bodyLog[bodyLog.length-1],f=bodyLog[0];const lm=l.weight*(1-(l.bf||20)/100);const lmc=f.weight?lm-(f.weight*(1-(f.bf||20)/100)):0;return<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>{[{la:'Weight',v:l.weight,u:'kg',c:C.blue,d:f.weight?`${(l.weight-f.weight).toFixed(1)}kg`:''},{la:'Body Fat',v:l.bf||'—',u:'%',c:C.amber,d:l.bf&&f.bf?`${(l.bf-f.bf).toFixed(1)}%`:''},{la:'Lean Mass',v:Math.round(lm*10)/10,u:'kg',c:C.green,d:`${lmc>=0?'+':''}${lmc.toFixed(1)}kg`}].map(({la,v,u,c,d})=><Card key={la} style={{textAlign:'center',padding:'12px 8px'}}><Label>{la}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:18,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>{d&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{d}</div>}</Card>)}</div>})()}
-</div>}
+  {tab==='body'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+      <Label color={C.t1}>Body Composition</Label>
+      <button onClick={()=>setShowLog(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ Log</button>
+    </div>
+    {showLog&&<Card><Label>Log Today</Label><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginTop:10,marginBottom:12}}>{[{l:'Weight (kg)',k:'weight',ph:'84.0'},{l:'Body Fat %',k:'bf',ph:'19.8'}].map(({l,k,ph})=><div key={k}><Label>{l}</Label><input type="number" step="0.1" value={entry[k]} onChange={e=>setEntry(p=>({...p,[k]:e.target.value}))} placeholder={ph} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>)}</div><div style={{display:'flex',gap:8}}><Btn onClick={()=>setShowLog(false)} variant="ghost" small>Cancel</Btn><Btn onClick={logBody} small>Save</Btn></div></Card>}
+    {bodyLog.length>1?<Card><Label>Weight & Body Fat</Label><div style={{height:160,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={bodyLog}><XAxis dataKey="date" tickFormatter={d=>d?.slice(5)} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis yAxisId="bw" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><YAxis yAxisId="bf" orientation="right" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/><Line yAxisId="bw" type="monotone" dataKey="weight" stroke={C.blue} strokeWidth={2} dot={{fill:C.blue,r:3}} name="Weight (kg)"/><Line yAxisId="bf" type="monotone" dataKey="bf" stroke={C.amber} strokeWidth={2} dot={{fill:C.amber,r:3}} name="BF %" strokeDasharray="4 2"/></LineChart></ResponsiveContainer></div></Card>:<Card><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:20}}>Log measurements to see trend</div></Card>}
+    {bodyLog.length>0&&(()=>{const l=bodyLog[bodyLog.length-1],f=bodyLog[0];const lm=l.weight*(1-(l.bf||20)/100);const lmc=f.weight?lm-(f.weight*(1-(f.bf||20)/100)):0;return<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>{[{la:'Weight',v:l.weight,u:'kg',c:C.blue,d:f.weight?`${(l.weight-f.weight).toFixed(1)}kg`:''},{la:'Body Fat',v:l.bf||'—',u:'%',c:C.amber,d:l.bf&&f.bf?`${(l.bf-f.bf).toFixed(1)}%`:''},{la:'Lean Mass',v:Math.round(lm*10)/10,u:'kg',c:C.green,d:`${lmc>=0?'+':''}${lmc.toFixed(1)}kg`}].map(({la,v,u,c,d})=><Card key={la} style={{textAlign:'center',padding:'12px 8px'}}><Label>{la}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:18,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>{d&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{d}</div>}</Card>)}</div>})()}
+  </div>}
 
-</>)}
+  </>)}
 </div>
+
 );
 }
 
