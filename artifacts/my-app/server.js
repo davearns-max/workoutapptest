@@ -36,7 +36,7 @@ app.get('/callback', async (req, res) => {
     });
     const data = await response.json();
     accessToken = data.access_token;
-    res.redirect('/');
+    res.send(`<!DOCTYPE html><html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0a0a0a;font-family:sans-serif;color:#00ff87}</style></head><body><div style="text-align:center"><div style="font-size:48px;margin-bottom:16px">✓</div><div style="font-size:18px;font-weight:700">WHOOP Connected!</div><div style="font-size:13px;color:#888;margin-top:8px">This window will close automatically...</div></div><script>window.opener&&window.opener.postMessage('whoop_connected','*');setTimeout(()=>window.close(),1500);</script></body></html>`);
   } catch (err) {
     console.error('Token exchange failed:', err);
     res.status(500).send('Authentication failed');

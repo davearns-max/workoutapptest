@@ -91,6 +91,8 @@ function useWHOOP() {
   const [whoop, setWhoop] = useState(DEFAULT_WHOOP);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [tick, setTick] = useState(0);
+  const refetch = () => setTick(t => t + 1);
   useEffect(() => {
     async function fetchData() {
       try {
@@ -118,6 +120,7 @@ function useWHOOP() {
               : DEFAULT_WHOOP.sleepHours,
             strain: DEFAULT_WHOOP.strain,
           });
+          setNeedsAuth(false);
         }
       } catch {
       } finally {
@@ -125,6 +128,11 @@ function useWHOOP() {
       }
     }
     fetchData();
+  }, [tick]);
+  useEffect(() => {
+    const handler = (e) => { if (e.data === 'whoop_connected') refetch(); };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
   }, []);
   return { whoop, needsAuth, loading };
 }
@@ -448,7 +456,7 @@ return(
 </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<a href={whoopAuthUrl} style={{display:'block',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</a>}
+    {needsAuth&&<button onClick={()=>window.open(whoopAuthUrl,'whoop_auth','width=500,height=700,left=200,top=100')} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</button>}
     <Card glow={t.color}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
         <div>
