@@ -9,21 +9,17 @@ const REDIRECT_URI = 'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3k
 
 let accessToken = null;
 
-async function whoopFetch(path, tokenOverride) {
-  const token = tokenOverride || accessToken;
+async function whoopFetch(path) {
   const url = `https://api.prod.whoop.com${path}`;
   const response = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${accessToken}`,
       Accept: 'application/json',
     },
   });
   const text = await response.text();
-  const hdrs = Object.fromEntries(response.headers.entries());
   console.log(`WHOOP ${path} → ${response.status}`);
-  console.log(`  Body: ${text.slice(0, 200)}`);
-  console.log(`  Server: ${hdrs['server'] || hdrs['x-powered-by'] || '(none)'} | Content-Type: ${hdrs['content-type'] || '(none)'}`);
-  if (response.status === 401) { if (!tokenOverride) accessToken = null; return { _status: 401 }; }
+  if (response.status === 401) { accessToken = null; return { _status: 401 }; }
   try { return JSON.parse(text); } catch { return { _error: text, _status: response.status }; }
 }
 
@@ -59,15 +55,6 @@ app.get('/callback', async (req, res) => {
     if (data.access_token) {
       accessToken = data.access_token;
       console.log('WHOOP token stored successfully');
-      // Test fetch immediately so we can see what endpoints work
-      console.log('--- TOKEN PREVIEW:', accessToken.slice(0,20)+'... len='+accessToken.length);
-      // Find sleep endpoint - try v2 variants
-      const testSleepV2a = await whoopFetch('/developer/v2/activity/sleep?limit=1');
-      const testSleepV2b = await whoopFetch('/developer/v2/sleep?limit=1');
-      console.log('SLEEP SEARCH:', {
-        'v2/activity/sleep': testSleepV2a._status || 'ok',
-        'v2/sleep': testSleepV2b._status || 'ok',
-      });
     } else {
       console.error('Token exchange failed:', data);
     }
@@ -87,9 +74,7 @@ app.get('/whoop/recovery', async (req, res) => {
 
 app.get('/whoop/sleep', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
-  // Try v2 paths for sleep
-  let data = await whoopFetch('/developer/v2/activity/sleep?limit=1');
-  if (data._status === 404 || data._error) data = await whoopFetch('/developer/v2/sleep?limit=1');
+  const data = await whoopFetch('/developer/v2/activity/sleep?limit=1');
   if (data._status === 401) return res.status(401).json({ error: 'Token expired' });
   if (data._error) return res.status(500).json({ error: data._error });
   res.json(data);
