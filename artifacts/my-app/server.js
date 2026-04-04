@@ -61,19 +61,12 @@ app.get('/callback', async (req, res) => {
       console.log('WHOOP token stored successfully');
       // Test fetch immediately so we can see what endpoints work
       console.log('--- TOKEN PREVIEW:', accessToken.slice(0,20)+'... len='+accessToken.length);
-      const testProfile = await whoopFetch('/developer/v1/user/profile/basic');
-      const testRecovery = await whoopFetch('/developer/v1/recovery?limit=1');
-      const testRecoveryV2 = await whoopFetch('/developer/v2/recovery?limit=1');
-      const testSleep = await whoopFetch('/developer/v1/activity/sleep?limit=1');
-      const testCycle = await whoopFetch('/developer/v1/cycle?limit=1');
-      const testCycles = await whoopFetch('/developer/v1/cycles?limit=1');
-      console.log('SUMMARY:', {
-        profile: testProfile._status || 'ok',
-        'recovery-v1': testRecovery._status || 'ok',
-        'recovery-v2': testRecoveryV2._status || 'ok',
-        sleep: testSleep._status || 'ok',
-        cycle: testCycle._status || 'ok',
-        cycles: testCycles._status || 'ok',
+      // Find sleep endpoint - try v2 variants
+      const testSleepV2a = await whoopFetch('/developer/v2/activity/sleep?limit=1');
+      const testSleepV2b = await whoopFetch('/developer/v2/sleep?limit=1');
+      console.log('SLEEP SEARCH:', {
+        'v2/activity/sleep': testSleepV2a._status || 'ok',
+        'v2/sleep': testSleepV2b._status || 'ok',
       });
     } else {
       console.error('Token exchange failed:', data);
@@ -86,7 +79,7 @@ app.get('/callback', async (req, res) => {
 
 app.get('/whoop/recovery', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
-  const data = await whoopFetch('/developer/v1/recovery?limit=1');
+  const data = await whoopFetch('/developer/v2/recovery?limit=1');
   if (data._status === 401) return res.status(401).json({ error: 'Token expired' });
   if (data._error) return res.status(500).json({ error: data._error });
   res.json(data);
@@ -94,7 +87,9 @@ app.get('/whoop/recovery', async (req, res) => {
 
 app.get('/whoop/sleep', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
-  const data = await whoopFetch('/developer/v1/activity/sleep?limit=1');
+  // Try v2 paths for sleep
+  let data = await whoopFetch('/developer/v2/activity/sleep?limit=1');
+  if (data._status === 404 || data._error) data = await whoopFetch('/developer/v2/sleep?limit=1');
   if (data._status === 401) return res.status(401).json({ error: 'Token expired' });
   if (data._error) return res.status(500).json({ error: data._error });
   res.json(data);
