@@ -999,7 +999,7 @@ return(
         client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,
         redirect_uri:'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3kgr.kirk.replit.dev/callback',
         response_type:'code',
-        scope:'read:recovery read:sleep read:body_measurement read:workout read:profile',
+        scope:'offline_access read:recovery read:cycles read:sleep read:body_measurement read:workout read:profile',
         state,
       });
       return <div style={{display:'flex',flexDirection:'column',gap:8}}>
