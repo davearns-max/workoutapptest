@@ -10,6 +10,17 @@ const REDIRECT_URI = 'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3k
 
 let accessToken = null;
 
+async function whoopFetch(path) {
+  const url = `https://api.prod.whoop.com${path}`;
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const text = await response.text();
+  console.log(`WHOOP ${path} → ${response.status}: ${text.slice(0, 300)}`);
+  if (response.status === 401) { accessToken = null; return { _status: 401 }; }
+  try { return JSON.parse(text); } catch { return { _error: text, _status: response.status }; }
+}
+
 app.get('/auth/whoop', (req, res) => {
   const params = new URLSearchParams({
     client_id: WHOOP_CLIENT_ID,
@@ -22,7 +33,7 @@ app.get('/auth/whoop', (req, res) => {
 
 app.get('/callback', async (req, res) => {
   const { code, error, error_description } = req.query;
-  console.log('Callback received:', { code: code ? 'present' : 'missing', error, error_description, allParams: req.query });
+  console.log('Callback received:', { code: code ? 'present' : 'missing', error, error_description });
   if (!code) {
     return res.send(`<!DOCTYPE html><html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0a0a0a;font-family:sans-serif;color:#ff4444;padding:20px;box-sizing:border-box}</style></head><body><div style="max-width:400px;text-align:center"><div style="font-size:36px;margin-bottom:16px">&#10007;</div><div style="font-size:16px;font-weight:700;margin-bottom:12px">WHOOP Auth Error</div><div style="font-size:13px;color:#aaa;margin-bottom:8px">Error: ${error || 'no code returned'}</div><div style="font-size:12px;color:#888;word-break:break-word">${error_description || JSON.stringify(req.query)}</div></div></body></html>`);
   }
@@ -42,6 +53,15 @@ app.get('/callback', async (req, res) => {
     if (data.access_token) {
       accessToken = data.access_token;
       console.log('WHOOP token stored successfully');
+      // Test fetch immediately so we can see what endpoints work
+      const testRecovery = await whoopFetch('/developer/v1/recovery?limit=1');
+      const testSleep = await whoopFetch('/developer/v1/activity/sleep?limit=1');
+      const testCycle = await whoopFetch('/developer/v1/cycle?limit=1');
+      console.log('Test results:', {
+        recovery: testRecovery._status || 'ok',
+        sleep: testSleep._status || 'ok',
+        cycle: testCycle._status || 'ok',
+      });
     } else {
       console.error('Token exchange failed:', data);
     }
@@ -53,44 +73,26 @@ app.get('/callback', async (req, res) => {
 
 app.get('/whoop/recovery', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
-  try {
-    const response = await fetch('https://api.prod.whoop.com/developer/v1/recovery?limit=1', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (response.status === 401) { accessToken = null; return res.status(401).json({ error: 'Token expired' }); }
-    res.json(await response.json());
-  } catch (err) {
-    console.error('Recovery fetch failed:', err);
-    res.status(500).json({ error: 'Failed to fetch recovery data' });
-  }
+  const data = await whoopFetch('/developer/v1/recovery?limit=1');
+  if (data._status === 401) return res.status(401).json({ error: 'Token expired' });
+  if (data._error) return res.status(500).json({ error: data._error });
+  res.json(data);
 });
 
 app.get('/whoop/sleep', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
-  try {
-    const response = await fetch('https://api.prod.whoop.com/developer/v1/sleep?limit=1', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (response.status === 401) { accessToken = null; return res.status(401).json({ error: 'Token expired' }); }
-    res.json(await response.json());
-  } catch (err) {
-    console.error('Sleep fetch failed:', err);
-    res.status(500).json({ error: 'Failed to fetch sleep data' });
-  }
+  const data = await whoopFetch('/developer/v1/activity/sleep?limit=1');
+  if (data._status === 401) return res.status(401).json({ error: 'Token expired' });
+  if (data._error) return res.status(500).json({ error: data._error });
+  res.json(data);
 });
 
 app.get('/whoop/cycle', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
-  try {
-    const response = await fetch('https://api.prod.whoop.com/developer/v1/cycle?limit=1', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (response.status === 401) { accessToken = null; return res.status(401).json({ error: 'Token expired' }); }
-    res.json(await response.json());
-  } catch (err) {
-    console.error('Cycle fetch failed:', err);
-    res.status(500).json({ error: 'Failed to fetch cycle data' });
-  }
+  const data = await whoopFetch('/developer/v1/cycle?limit=1');
+  if (data._status === 401) return res.status(401).json({ error: 'Token expired' });
+  if (data._error) return res.status(500).json({ error: data._error });
+  res.json(data);
 });
 
 app.listen(PORT, () => console.log(`WHOOP OAuth server running on http://localhost:${PORT}`));
