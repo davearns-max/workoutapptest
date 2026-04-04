@@ -1,5 +1,4 @@
 import express from 'express';
-import fetch from 'node-fetch';
 
 const app = express();
 const PORT = 3001;
@@ -10,18 +9,21 @@ const REDIRECT_URI = 'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3k
 
 let accessToken = null;
 
-async function whoopFetch(path) {
+async function whoopFetch(path, tokenOverride) {
+  const token = tokenOverride || accessToken;
   const url = `https://api.prod.whoop.com${path}`;
   const response = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      Authorization: `Bearer ${token}`,
       Accept: 'application/json',
-      'Content-Type': 'application/json',
     },
   });
   const text = await response.text();
-  console.log(`WHOOP ${path} → ${response.status}: ${text.slice(0, 300)}`);
-  if (response.status === 401) { accessToken = null; return { _status: 401 }; }
+  const hdrs = Object.fromEntries(response.headers.entries());
+  console.log(`WHOOP ${path} → ${response.status}`);
+  console.log(`  Body: ${text.slice(0, 200)}`);
+  console.log(`  Server: ${hdrs['server'] || hdrs['x-powered-by'] || '(none)'} | Content-Type: ${hdrs['content-type'] || '(none)'}`);
+  if (response.status === 401) { if (!tokenOverride) accessToken = null; return { _status: 401 }; }
   try { return JSON.parse(text); } catch { return { _error: text, _status: response.status }; }
 }
 
@@ -58,15 +60,20 @@ app.get('/callback', async (req, res) => {
       accessToken = data.access_token;
       console.log('WHOOP token stored successfully');
       // Test fetch immediately so we can see what endpoints work
+      console.log('--- TOKEN PREVIEW:', accessToken.slice(0,20)+'... len='+accessToken.length);
       const testProfile = await whoopFetch('/developer/v1/user/profile/basic');
       const testRecovery = await whoopFetch('/developer/v1/recovery?limit=1');
+      const testRecoveryV2 = await whoopFetch('/developer/v2/recovery?limit=1');
       const testSleep = await whoopFetch('/developer/v1/activity/sleep?limit=1');
       const testCycle = await whoopFetch('/developer/v1/cycle?limit=1');
-      console.log('Test results:', {
-        profile: testProfile._status || JSON.stringify(testProfile).slice(0,100),
-        recovery: testRecovery._status || JSON.stringify(testRecovery).slice(0,100),
-        sleep: testSleep._status || JSON.stringify(testSleep).slice(0,100),
-        cycle: testCycle._status || JSON.stringify(testCycle).slice(0,100),
+      const testCycles = await whoopFetch('/developer/v1/cycles?limit=1');
+      console.log('SUMMARY:', {
+        profile: testProfile._status || 'ok',
+        'recovery-v1': testRecovery._status || 'ok',
+        'recovery-v2': testRecoveryV2._status || 'ok',
+        sleep: testSleep._status || 'ok',
+        cycle: testCycle._status || 'ok',
+        cycles: testCycles._status || 'ok',
       });
     } else {
       console.error('Token exchange failed:', data);
