@@ -447,7 +447,7 @@ return(
 </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<a href="/auth/whoop" style={{display:'block',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</a>}
+    {needsAuth&&<a href={`https://api.prod.whoop.com/oauth/oauth2/auth?${new URLSearchParams({client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,redirect_uri:'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3kgr.kirk.replit.dev/callback',response_type:'code',scope:'read:recovery read:sleep read:body_measurement'})}`} style={{display:'block',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</a>}
     <Card glow={t.color}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
         <div>
