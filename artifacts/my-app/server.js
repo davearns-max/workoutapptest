@@ -43,7 +43,7 @@ app.get('/callback', async (req, res) => {
   }
 });
 
-app.get('/api/whoop/recovery', async (req, res) => {
+app.get('/whoop/recovery', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
   try {
     const response = await fetch('https://api.prod.whoop.com/developer/v1/recovery?limit=1', {
@@ -61,7 +61,7 @@ app.get('/api/whoop/recovery', async (req, res) => {
   }
 });
 
-app.get('/api/whoop/sleep', async (req, res) => {
+app.get('/whoop/sleep', async (req, res) => {
   if (!accessToken) return res.status(401).json({ error: 'Not authenticated' });
   try {
     const response = await fetch('https://api.prod.whoop.com/developer/v1/sleep?limit=1', {

@@ -95,8 +95,8 @@ function useWHOOP() {
     async function fetchData() {
       try {
         const [recoveryRes, sleepRes] = await Promise.all([
-          fetch('/api/whoop/recovery'),
-          fetch('/api/whoop/sleep'),
+          fetch('/whoop/recovery'),
+          fetch('/whoop/sleep'),
         ]);
         if (recoveryRes.status === 401 || sleepRes.status === 401) {
           setNeedsAuth(true);

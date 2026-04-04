@@ -67,7 +67,7 @@ export default defineConfig({
       deny: ["**/.*"],
     },
     proxy: {
-      '/api': 'http://localhost:3001',
+      '/whoop': 'http://localhost:3001',
       '/auth': 'http://localhost:3001',
       '/callback': 'http://localhost:3001',
     },
