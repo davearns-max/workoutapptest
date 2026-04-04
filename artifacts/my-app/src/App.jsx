@@ -96,38 +96,41 @@ function useWHOOP(){
   const[whoop,setWhoop]=useState(DEFAULT_WHOOP);
   const[needsAuth,setNeedsAuth]=useState(false);
   const[loading,setLoading]=useState(true);
-  useEffect(()=>{
-    async function fetchData(){
-      try{
-        const[recoveryRes,sleepRes,cycleRes]=await Promise.all([
-          fetch('/whoop/recovery'),
-          fetch('/whoop/sleep'),
-          fetch('/whoop/cycle'),
-        ]);
-        if(recoveryRes.status===401){setNeedsAuth(true);setLoading(false);return;}
-        const recoveryData=await recoveryRes.json();
-        const sleepData=sleepRes.ok?await sleepRes.json():null;
-        const cycleData=cycleRes.ok?await cycleRes.json():null;
-        const r=recoveryData?.records?.[0]?.score;
-        const s=sleepData?.records?.[0]?.score;
-        const cy=cycleData?.records?.[0]?.score;
-        if(r){
-          setWhoop({
-            recovery:r?.recovery_score??DEFAULT_WHOOP.recovery,
-            hrv:r?.hrv_rmssd_milli!=null?Math.round(r.hrv_rmssd_milli):DEFAULT_WHOOP.hrv,
-            restingHR:r?.resting_heart_rate??DEFAULT_WHOOP.restingHR,
-            sleepScore:s?.sleep_performance_percentage??DEFAULT_WHOOP.sleepScore,
-            sleepHours:s?.stage_summary?.total_in_bed_time_milli!=null
-              ?+((s.stage_summary.total_in_bed_time_milli/3600000).toFixed(1))
-              :DEFAULT_WHOOP.sleepHours,
-            strain:cy?.strain!=null?Math.round(cy.strain*10)/10:DEFAULT_WHOOP.strain,
-          });
-          setNeedsAuth(false);
-        }
-      }catch{}finally{setLoading(false);}
-    }
-    fetchData();
+  const fetchData=useCallback(async()=>{
+    try{
+      const[recoveryRes,sleepRes,cycleRes]=await Promise.all([
+        fetch('/whoop/recovery'),
+        fetch('/whoop/sleep'),
+        fetch('/whoop/cycle'),
+      ]);
+      if(recoveryRes.status===401){setNeedsAuth(true);setLoading(false);return;}
+      const recoveryData=await recoveryRes.json();
+      const sleepData=sleepRes.ok?await sleepRes.json():null;
+      const cycleData=cycleRes.ok?await cycleRes.json():null;
+      const r=recoveryData?.records?.[0]?.score;
+      const s=sleepData?.records?.[0]?.score;
+      const cy=cycleData?.records?.[0]?.score;
+      if(r){
+        setWhoop({
+          recovery:r?.recovery_score??DEFAULT_WHOOP.recovery,
+          hrv:r?.hrv_rmssd_milli!=null?Math.round(r.hrv_rmssd_milli):DEFAULT_WHOOP.hrv,
+          restingHR:r?.resting_heart_rate??DEFAULT_WHOOP.restingHR,
+          sleepScore:s?.sleep_performance_percentage??DEFAULT_WHOOP.sleepScore,
+          sleepHours:s?.stage_summary?.total_in_bed_time_milli!=null
+            ?+((s.stage_summary.total_in_bed_time_milli/3600000).toFixed(1))
+            :DEFAULT_WHOOP.sleepHours,
+          strain:cy?.strain!=null?Math.round(cy.strain*10)/10:DEFAULT_WHOOP.strain,
+        });
+        setNeedsAuth(false);
+      }
+    }catch{}finally{setLoading(false);}
   },[]);
+  useEffect(()=>{fetchData();},[fetchData]);
+  useEffect(()=>{
+    const handler=(e)=>{if(e.data==='whoop_connected'){setLoading(true);fetchData();}};
+    window.addEventListener('message',handler);
+    return()=>window.removeEventListener('message',handler);
+  },[fetchData]);
   return{whoop,needsAuth,loading};
 }
 const MUSCLE_TARGETS={Chest:14,Lats:16,'Upper Back':14,Shoulders:12,Quads:14,Hamstrings:12,Biceps:12,Triceps:12,Core:10};
@@ -990,7 +993,7 @@ return(
   </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<button onClick={()=>{window.location.href='/auth/whoop';}} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer'}}>Connect WHOOP to see live data</button>}
+    {needsAuth&&<button onClick={()=>{window.open('/auth/whoop','whoop_auth','width=500,height=700,left=200,top=100');}} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer'}}>Connect WHOOP to see live data</button>}
 
     {/* WHOOP Card */}
     <Card glow={t.color}>
