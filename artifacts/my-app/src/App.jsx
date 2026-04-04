@@ -75,11 +75,11 @@ const DEFAULT_WARMUP=[{name:'Light Cardio',sets:'3-5 min',note:'Raise core temp'
 
 const TECHNIQUE={
 bench_press:['5 points of contact: head, upper traps, glutes, both feet flat','Retract and depress scapulae before unracking — hold this throughout','Bar path: slight diagonal from chest toward shoulders, not straight up','Leg drive: push floor away, transfer force through hips to upper back','Touch chest with controlled eccentric — 2-3 seconds down, explosive up','Grip just outside shoulder width, wrists stacked directly over elbows'],
-squat:['360-degree brace — breathe into belly, sides, and back, not just forward','Hip crease must pass below knee — depth is non-negotiable, always','Knees track toes throughout — no caving at any point in the lift','Drive up by pushing the floor apart — cue "spread the floor" with feet','Keep chest up on ascent — don't let hips shoot first','Controlled descent: 2-3 seconds, don't free-fall into the hole'],
-weighted_pullup:['Dead hang start — fully extend arms, engage lats before initiating','Lead with elbows driving down and back — not hands pulling up','Chin clears bar at top — full range, no partial reps','Control the descent — 2-3 second eccentric builds the most strength','Added weight hangs from belt at centre of gravity — check it doesn't swing'],
+squat:['360-degree brace — breathe into belly, sides, and back, not just forward','Hip crease must pass below knee — depth is non-negotiable, always','Knees track toes throughout — no caving at any point in the lift','Drive up by pushing the floor apart — cue "spread the floor" with feet','Keep chest up on ascent — don\'t let hips shoot first','Controlled descent: 2-3 seconds, don\'t free-fall into the hole'],
+weighted_pullup:['Dead hang start — fully extend arms, engage lats before initiating','Lead with elbows driving down and back — not hands pulling up','Chin clears bar at top — full range, no partial reps','Control the descent — 2-3 second eccentric builds the most strength','Added weight hangs from belt at centre of gravity — check it doesn\'t swing'],
 rdl:['Hinge at hips — soft knee bend, this is NOT a squat movement','Bar stays in contact with legs the entire way down','Feel hamstring stretch at bottom — that is your end range, not the floor','Neutral spine non-negotiable — any lower back rounding is a hard stop','Drive hips forward to stand, hard glute squeeze at the top'],
-ohp:['Feet shoulder-width, glutes and core braced and locked throughout','Bar starts at upper chest, not clavicle — protect the shoulder joint','Slight back lean is natural — avoid excessive lumbar extension','Bar travels in a straight vertical line — head moves back then forward','Lock out fully at top — press tall, don't shortchange the top range'],
-cable_row:['Sit tall — no rounding to reach further forward at the start','Initiate pull with scapular retraction BEFORE bending elbows','Elbows drive back past ribcage — full range, not half-rep territory','Pause and squeeze upper back hard at peak contraction for 1 second','Control the return — don't let the stack pull you forward'],
+ohp:['Feet shoulder-width, glutes and core braced and locked throughout','Bar starts at upper chest, not clavicle — protect the shoulder joint','Slight back lean is natural — avoid excessive lumbar extension','Bar travels in a straight vertical line — head moves back then forward','Lock out fully at top — press tall, don\'t shortchange the top range'],
+cable_row:['Sit tall — no rounding to reach further forward at the start','Initiate pull with scapular retraction BEFORE bending elbows','Elbows drive back past ribcage — full range, not half-rep territory','Pause and squeeze upper back hard at peak contraction for 1 second','Control the return — don\'t let the stack pull you forward'],
 face_pull:['Cable must be at eye height — not lower','External rotate fully at end range — thumbs finish behind your ears','Elbows stay high — at or above shoulder level throughout','Slow tempo throughout — this is not a power exercise','15-20 reps with moderate weight — volume is the goal here'],
 };
 const DEFAULT_TECHNIQUE=['Full range of motion — never cut reps short','Controlled eccentric — 2-3 seconds on the way down','Breathe: exhale on effort, inhale on return','If form breaks down, the set ends immediately'];
@@ -508,7 +508,7 @@ review&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
 // RPE MODAL
 // ═══════════════════════════════════════════════════
 function RPEModal({onClose}){
-const levels=[{rpe:6,rir:4,feel:'Comfortable — clearly loads more left',example:'Could do 4+ more reps. You're barely working.',color:C.blue},{rpe:7,rir:3,feel:'Working but plenty in reserve',example:'Breathing harder. 3 more clean reps available.',color:C.blue},{rpe:8,rir:2,feel:'Challenging — TARGET for most sets',example:'Hard. You think you could squeeze out 2 more. Stop here.',color:C.green},{rpe:9,rir:1,feel:'Very hard — one rep left',example:'One more possible but it would be a real grind.',color:C.amber},{rpe:10,rir:0,feel:'Absolute maximum effort',example:'You literally could not do another rep with good form.',color:C.red}];
+const levels=[{rpe:6,rir:4,feel:'Comfortable — clearly loads more left',example:'Could do 4+ more reps. You\'re barely working.',color:C.blue},{rpe:7,rir:3,feel:'Working but plenty in reserve',example:'Breathing harder. 3 more clean reps available.',color:C.blue},{rpe:8,rir:2,feel:'Challenging — TARGET for most sets',example:'Hard. You think you could squeeze out 2 more. Stop here.',color:C.green},{rpe:9,rir:1,feel:'Very hard — one rep left',example:'One more possible but it would be a real grind.',color:C.amber},{rpe:10,rir:0,feel:'Absolute maximum effort',example:'You literally could not do another rep with good form.',color:C.red}];
 return(
 <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
@@ -668,7 +668,7 @@ const sessionDates=new Set(sessions.map(s=>s.completedAt?.split('T')[0]).filter(
 const volumeByDate={};
 sessions.forEach(s=>{const d=s.completedAt?.split('T')[0];if(d)volumeByDate[d]=(volumeByDate[d]||0)+(s.totalVolume||0);});
 const cells=[];
-for(let w=weeks-1;w>=0;w–)for(let d=0;d<days;d++){
+for(let w=weeks-1;w>=0;w--)for(let d=0;d<days;d++){
 const date=new Date(now);date.setDate(now.getDate()-(w*7+(days-1-d)));
 const ds=date.toISOString().split('T')[0];
 cells.push({ds,trained:sessionDates.has(ds),vol:volumeByDate[ds]||0,future:date>now});
@@ -991,7 +991,7 @@ return(
   </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<button onClick={()=>window.open('https://api.prod.whoop.com/oauth/oauth2/auth?'+new URLSearchParams({client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,redirect_uri:window.location.origin+'/callback',response_type:'code',scope:'read:recovery read:sleep read:body_measurement'}).toString(),'whoop_auth','width=500,height=700,left=200,top=100')} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</button>}
+    {needsAuth&&<button onClick={()=>{const p=new URLSearchParams({client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,redirect_uri:window.location.origin+'/callback',response_type:'code',scope:'read:recovery read:sleep read:body_measurement'});window.open('https://api.prod.whoop.com/oauth/oauth2/auth?'+p.toString(),'whoop_auth','width=500,height=700,left=200,top=100');}} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer'}}>Connect WHOOP to see live data</button>}
 
     {/* WHOOP Card */}
     <Card glow={t.color}>
@@ -1878,7 +1878,7 @@ const goals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-
 const vol=weekVol(sessions);
 const goalCtx=goals.map(g=>{
 const h=g.exerciseId?DB.getEx(g.exerciseId):{};
-return `P${g.priority} ${g.title}: target=${g.targetValue}${g.unit}, current=${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not yet logged'}${h.plateau?' [PLATEAU]':''}${g.gated?` [GATED: ${g.gateLabel}]':''}`; }).join('\n'); return`ATHLETE CONTEXT:
+return `P${g.priority} ${g.title}: target=${g.targetValue}${g.unit}, current=${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not yet logged'}${h.plateau?' [PLATEAU]':''}${g.gated?` [GATED: ${g.gateLabel}]`:''}` ; }).join('\n'); return `ATHLETE CONTEXT:
 ACTIVE GOALS:
 ${goalCtx||'No active goals set'}
 WHOOP: Recovery ${whoop.recovery}/100, HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}
