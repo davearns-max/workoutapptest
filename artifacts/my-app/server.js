@@ -13,7 +13,11 @@ let accessToken = null;
 async function whoopFetch(path) {
   const url = `https://api.prod.whoop.com${path}`;
   const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
   });
   const text = await response.text();
   console.log(`WHOOP ${path} → ${response.status}: ${text.slice(0, 300)}`);
@@ -54,13 +58,15 @@ app.get('/callback', async (req, res) => {
       accessToken = data.access_token;
       console.log('WHOOP token stored successfully');
       // Test fetch immediately so we can see what endpoints work
+      const testProfile = await whoopFetch('/developer/v1/user/profile/basic');
       const testRecovery = await whoopFetch('/developer/v1/recovery?limit=1');
       const testSleep = await whoopFetch('/developer/v1/activity/sleep?limit=1');
       const testCycle = await whoopFetch('/developer/v1/cycle?limit=1');
       console.log('Test results:', {
-        recovery: testRecovery._status || 'ok',
-        sleep: testSleep._status || 'ok',
-        cycle: testCycle._status || 'ok',
+        profile: testProfile._status || JSON.stringify(testProfile).slice(0,100),
+        recovery: testRecovery._status || JSON.stringify(testRecovery).slice(0,100),
+        sleep: testSleep._status || JSON.stringify(testSleep).slice(0,100),
+        cycle: testCycle._status || JSON.stringify(testCycle).slice(0,100),
       });
     } else {
       console.error('Token exchange failed:', data);
