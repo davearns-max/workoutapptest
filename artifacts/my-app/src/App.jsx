@@ -1,171 +1,198 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 
 // ═══════════════════════════════════════════════════
 // DESIGN TOKENS
 // ═══════════════════════════════════════════════════
 const C = {
 bg0:'#050709', bg1:'#0b1016', bg2:'#111920', bg3:'#172028',
-border:'#1c2d38', borderHi:'#264050',
+border:'#1c2d38',
 green:'#00f0a0', amber:'#ffb627', red:'#ff3d5a', blue:'#2eaaff', purple:'#a78bfa',
 t0:'#edf2f7', t1:'#7a9aaa', t2:'#3a5566',
 };
-const FONTS=`@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap'); *{box-sizing:border-box;margin:0;padding:0} body{background:${C.bg0};overscroll-behavior:none} input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none} ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:${C.border};border-radius:2px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes fadeIn{from{opacity:0}to{opacity:1}} @keyframes slideUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}} @keyframes slideUpFull{from{transform:translateY(100%)}to{transform:translateY(0)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}`;
+const FONTS=`@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap'); *{box-sizing:border-box;margin:0;padding:0} body{background:${C.bg0};overscroll-behavior:none} input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none} textarea{resize:none} ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:${C.border};border-radius:2px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes fadeIn{from{opacity:0}to{opacity:1}} @keyframes slideUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}} @keyframes slideUpFull{from{transform:translateY(100%)}to{transform:translateY(0)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}} @keyframes prPop{0%{transform:scale(0.5);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}} @keyframes confetti{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(320px) rotate(720deg);opacity:0}} @keyframes glow{0%,100%{box-shadow:0 0 8px ${C.green}44}50%{box-shadow:0 0 24px ${C.green}88}}`;
 function GlobalStyles(){useEffect(()=>{const el=document.createElement('style');el.textContent=FONTS;document.head.appendChild(el);return()=>el.remove();},[]);return null;}
 
 // ═══════════════════════════════════════════════════
-// EXERCISE LIBRARY  (primary + alternatives)
+// EXERCISE LIBRARY
 // ═══════════════════════════════════════════════════
-const EX = {
-// ── Compounds ──────────────────────────────────────────
-bench_press:          {name:'Barbell Bench Press',       cat:'compound',  muscles:['Chest','Triceps','Shoulders'],  def:80,  reps:5,  rpe:8, rest:240, goal:'100kg bench',      eq:['barbell','rack']},
-weighted_pullup:      {name:'Weighted Pull-Up',          cat:'compound',  muscles:['Lats','Biceps','Upper Back'],   def:18,  reps:4,  rpe:8, rest:210, goal:'single-arm pullup',eq:['pull-up bar']},
-squat:                {name:'Barbell Back Squat',        cat:'compound',  muscles:['Quads','Glutes','Core'],        def:100, reps:5,  rpe:8, rest:240, goal:null,               eq:['barbell','rack']},
-rdl:                  {name:'Romanian Deadlift',         cat:'compound',  muscles:['Hamstrings','Glutes'],          def:90,  reps:8,  rpe:7, rest:180, goal:null,               eq:['barbell']},
-ohp:                  {name:'Barbell Overhead Press',    cat:'compound',  muscles:['Shoulders','Triceps'],          def:55,  reps:6,  rpe:8, rest:180, goal:null,               eq:['barbell','rack']},
-barbell_row:          {name:'Barbell Bent-Over Row',     cat:'compound',  muscles:['Upper Back','Lats','Biceps'],   def:70,  reps:6,  rpe:8, rest:180, goal:null,               eq:['barbell']},
-// ── Compounds — alternatives ────────────────────────────
-incline_bench:        {name:'Incline Barbell Bench',     cat:'compound',  muscles:['Chest','Shoulders','Triceps'],  def:65,  reps:6,  rpe:8, rest:200, goal:'100kg bench',      eq:['barbell','rack']},
-close_grip_bench:     {name:'Close-Grip Bench Press',    cat:'compound',  muscles:['Triceps','Chest'],              def:65,  reps:6,  rpe:8, rest:180, goal:null,               eq:['barbell','rack']},
-floor_press:          {name:'Barbell Floor Press',       cat:'compound',  muscles:['Chest','Triceps'],              def:70,  reps:6,  rpe:8, rest:180, goal:null,               eq:['barbell']},
-db_bench:             {name:'Dumbbell Bench Press',      cat:'compound',  muscles:['Chest','Triceps','Shoulders'],  def:36,  reps:8,  rpe:8, rest:180, goal:'100kg bench',      eq:['dumbbells']},
-dips:                 {name:'Weighted Dips',             cat:'compound',  muscles:['Triceps','Chest','Shoulders'],  def:10,  reps:8,  rpe:8, rest:150, goal:null,               eq:['dip bar']},
-goblet_squat:         {name:'Goblet Squat',              cat:'compound',  muscles:['Quads','Glutes','Core'],        def:32,  reps:10, rpe:7, rest:120, goal:null,               eq:['dumbbells']},
-bulgarian_split_squat:{name:'Bulgarian Split Squat',     cat:'compound',  muscles:['Quads','Glutes'],               def:20,  reps:8,  rpe:8, rest:150, goal:null,               eq:['dumbbells']},
-hack_squat:           {name:'Barbell Hack Squat',        cat:'compound',  muscles:['Quads','Glutes'],               def:80,  reps:8,  rpe:7, rest:150, goal:null,               eq:['barbell']},
-good_morning:         {name:'Good Morning',              cat:'compound',  muscles:['Hamstrings','Lower Back'],      def:50,  reps:10, rpe:7, rest:120, goal:null,               eq:['barbell']},
-db_shoulder_press:    {name:'Dumbbell Shoulder Press',   cat:'compound',  muscles:['Shoulders','Triceps'],          def:24,  reps:8,  rpe:8, rest:150, goal:null,               eq:['dumbbells']},
-// ── Accessories ─────────────────────────────────────────
-cable_row:            {name:'Cable Seated Row',          cat:'accessory', muscles:['Upper Back','Biceps'],          def:65,  reps:10, rpe:7, rest:90,  goal:null,               eq:['cable']},
-lat_pulldown:         {name:'Cable Lat Pulldown',        cat:'accessory', muscles:['Lats','Biceps'],                def:70,  reps:10, rpe:7, rest:90,  goal:null,               eq:['cable']},
-face_pull:            {name:'Cable Face Pull',           cat:'accessory', muscles:['Shoulders','Upper Back'],       def:25,  reps:15, rpe:6, rest:45,  goal:null,               eq:['cable']},
-cable_chest_press:    {name:'Cable Chest Press',         cat:'accessory', muscles:['Chest','Triceps'],              def:30,  reps:12, rpe:7, rest:75,  goal:null,               eq:['cable']},
-cable_fly:            {name:'Cable Chest Fly',           cat:'isolation', muscles:['Chest'],                        def:15,  reps:14, rpe:7, rest:60,  goal:null,               eq:['cable']},
-rear_delt_fly:        {name:'Rear Delt Cable Fly',       cat:'isolation', muscles:['Shoulders','Upper Back'],       def:12,  reps:15, rpe:6, rest:45,  goal:null,               eq:['cable']},
-// ── Isolation ────────────────────────────────────────────
-tricep_pushdown:      {name:'Cable Tricep Pushdown',     cat:'isolation', muscles:['Triceps'],                      def:30,  reps:12, rpe:7, rest:60,  goal:null,               eq:['cable']},
-skull_crusher:        {name:'EZ Bar Skull Crusher',      cat:'isolation', muscles:['Triceps'],                      def:30,  reps:10, rpe:7, rest:60,  goal:null,               eq:['barbell']},
-cable_curl:           {name:'Cable Bicep Curl',          cat:'isolation', muscles:['Biceps'],                       def:20,  reps:12, rpe:7, rest:60,  goal:null,               eq:['cable']},
-barbell_curl:         {name:'Barbell Curl',              cat:'isolation', muscles:['Biceps'],                       def:35,  reps:10, rpe:7, rest:60,  goal:null,               eq:['barbell']},
-hammer_curl:          {name:'Dumbbell Hammer Curl',      cat:'isolation', muscles:['Biceps','Forearms'],            def:16,  reps:12, rpe:7, rest:60,  goal:null,               eq:['dumbbells']},
-lateral_raise:        {name:'Dumbbell Lateral Raise',    cat:'isolation', muscles:['Shoulders'],                    def:12,  reps:15, rpe:7, rest:45,  goal:null,               eq:['dumbbells']},
-db_row:               {name:'Dumbbell Bent-Over Row',    cat:'accessory', muscles:['Lats','Upper Back','Biceps'],   def:32,  reps:10, rpe:7, rest:90,  goal:null,               eq:['dumbbells']},
-db_lunge:             {name:'Dumbbell Lunge',            cat:'accessory', muscles:['Quads','Glutes'],               def:24,  reps:10, rpe:7, rest:90,  goal:null,               eq:['dumbbells']},
-leg_curl_db:          {name:'DB Single-Leg RDL',         cat:'accessory', muscles:['Hamstrings'],                   def:22,  reps:10, rpe:7, rest:90,  goal:null,               eq:['dumbbells']},
-glute_bridge:         {name:'Barbell Glute Bridge',      cat:'accessory', muscles:['Glutes','Hamstrings'],          def:80,  reps:12, rpe:7, rest:90,  goal:null,               eq:['barbell']},
+const EX={
+bench_press:          {name:'Barbell Bench Press',       cat:'compound',  muscles:['Chest','Triceps','Shoulders'],  def:80,  reps:5,  rpe:8,rest:240,goal:'100kg bench'},
+weighted_pullup:      {name:'Weighted Pull-Up',          cat:'compound',  muscles:['Lats','Biceps','Upper Back'],   def:18,  reps:4,  rpe:8,rest:210,goal:'single-arm pullup'},
+squat:                {name:'Barbell Back Squat',        cat:'compound',  muscles:['Quads','Glutes','Core'],        def:100, reps:5,  rpe:8,rest:240,goal:null},
+rdl:                  {name:'Romanian Deadlift',         cat:'compound',  muscles:['Hamstrings','Glutes'],          def:90,  reps:8,  rpe:7,rest:180,goal:null},
+ohp:                  {name:'Barbell Overhead Press',    cat:'compound',  muscles:['Shoulders','Triceps'],          def:55,  reps:6,  rpe:8,rest:180,goal:null},
+barbell_row:          {name:'Barbell Bent-Over Row',     cat:'compound',  muscles:['Upper Back','Lats','Biceps'],   def:70,  reps:6,  rpe:8,rest:180,goal:null},
+incline_bench:        {name:'Incline Barbell Bench',     cat:'compound',  muscles:['Chest','Shoulders','Triceps'],  def:65,  reps:6,  rpe:8,rest:200,goal:'100kg bench'},
+close_grip_bench:     {name:'Close-Grip Bench Press',    cat:'compound',  muscles:['Triceps','Chest'],              def:65,  reps:6,  rpe:8,rest:180,goal:null},
+floor_press:          {name:'Barbell Floor Press',       cat:'compound',  muscles:['Chest','Triceps'],              def:70,  reps:6,  rpe:8,rest:180,goal:null},
+db_bench:             {name:'Dumbbell Bench Press',      cat:'compound',  muscles:['Chest','Triceps','Shoulders'],  def:36,  reps:8,  rpe:8,rest:180,goal:'100kg bench'},
+dips:                 {name:'Weighted Dips',             cat:'compound',  muscles:['Triceps','Chest','Shoulders'],  def:10,  reps:8,  rpe:8,rest:150,goal:null},
+goblet_squat:         {name:'Goblet Squat',              cat:'compound',  muscles:['Quads','Glutes','Core'],        def:32,  reps:10, rpe:7,rest:120,goal:null},
+bulgarian_split_squat:{name:'Bulgarian Split Squat',     cat:'compound',  muscles:['Quads','Glutes'],               def:20,  reps:8,  rpe:8,rest:150,goal:null},
+db_shoulder_press:    {name:'Dumbbell Shoulder Press',   cat:'compound',  muscles:['Shoulders','Triceps'],          def:24,  reps:8,  rpe:8,rest:150,goal:null},
+cable_row:            {name:'Cable Seated Row',          cat:'accessory', muscles:['Upper Back','Biceps'],          def:65,  reps:10, rpe:7,rest:90, goal:null,superset:'cable_curl'},
+lat_pulldown:         {name:'Cable Lat Pulldown',        cat:'accessory', muscles:['Lats','Biceps'],                def:70,  reps:10, rpe:7,rest:90, goal:null},
+face_pull:            {name:'Cable Face Pull',           cat:'accessory', muscles:['Shoulders','Upper Back'],       def:25,  reps:15, rpe:6,rest:45, goal:null,superset:'lateral_raise'},
+cable_chest_press:    {name:'Cable Chest Press',         cat:'accessory', muscles:['Chest','Triceps'],              def:30,  reps:12, rpe:7,rest:75, goal:null},
+cable_fly:            {name:'Cable Chest Fly',           cat:'isolation', muscles:['Chest'],                        def:15,  reps:14, rpe:7,rest:60, goal:null},
+rear_delt_fly:        {name:'Rear Delt Cable Fly',       cat:'isolation', muscles:['Shoulders','Upper Back'],       def:12,  reps:15, rpe:6,rest:45, goal:null},
+tricep_pushdown:      {name:'Cable Tricep Pushdown',     cat:'isolation', muscles:['Triceps'],                      def:30,  reps:12, rpe:7,rest:60, goal:null,superset:'cable_curl'},
+skull_crusher:        {name:'EZ Bar Skull Crusher',      cat:'isolation', muscles:['Triceps'],                      def:30,  reps:10, rpe:7,rest:60, goal:null},
+cable_curl:           {name:'Cable Bicep Curl',          cat:'isolation', muscles:['Biceps'],                       def:20,  reps:12, rpe:7,rest:60, goal:null,superset:'tricep_pushdown'},
+barbell_curl:         {name:'Barbell Curl',              cat:'isolation', muscles:['Biceps'],                       def:35,  reps:10, rpe:7,rest:60, goal:null},
+hammer_curl:          {name:'Dumbbell Hammer Curl',      cat:'isolation', muscles:['Biceps','Forearms'],            def:16,  reps:12, rpe:7,rest:60, goal:null},
+lateral_raise:        {name:'Dumbbell Lateral Raise',    cat:'isolation', muscles:['Shoulders'],                    def:12,  reps:15, rpe:7,rest:45, goal:null,superset:'face_pull'},
+db_row:               {name:'Dumbbell Bent-Over Row',    cat:'accessory', muscles:['Lats','Upper Back','Biceps'],   def:32,  reps:10, rpe:7,rest:90, goal:null},
+db_lunge:             {name:'Dumbbell Lunge',            cat:'accessory', muscles:['Quads','Glutes'],               def:24,  reps:10, rpe:7,rest:90, goal:null},
+leg_curl_db:          {name:'DB Single-Leg RDL',         cat:'accessory', muscles:['Hamstrings'],                   def:22,  reps:10, rpe:7,rest:90, goal:null},
+glute_bridge:         {name:'Barbell Glute Bridge',      cat:'accessory', muscles:['Glutes','Hamstrings'],          def:80,  reps:12, rpe:7,rest:90, goal:null},
 };
 
-// ── ALTERNATIVES MAP ────────────────────────────────
-const ALT = {
-bench_press:          ['db_bench','incline_bench','floor_press','close_grip_bench','cable_chest_press','cable_fly'],
-weighted_pullup:      ['lat_pulldown','cable_row','db_row','barbell_row'],
-squat:                ['goblet_squat','bulgarian_split_squat','hack_squat','db_lunge'],
-rdl:                  ['good_morning','leg_curl_db','glute_bridge'],
-ohp:                  ['db_shoulder_press','dips','lateral_raise'],
-barbell_row:          ['cable_row','db_row','lat_pulldown','face_pull'],
-cable_row:            ['db_row','barbell_row','lat_pulldown','face_pull'],
-lat_pulldown:         ['weighted_pullup','cable_row','db_row'],
-face_pull:            ['rear_delt_fly','lateral_raise','cable_row'],
-cable_chest_press:    ['bench_press','db_bench','cable_fly'],
-tricep_pushdown:      ['skull_crusher','dips','close_grip_bench'],
-cable_curl:           ['barbell_curl','hammer_curl','db_row'],
-db_lunge:             ['squat','goblet_squat','bulgarian_split_squat'],
-leg_curl_db:          ['rdl','good_morning','glute_bridge'],
-incline_bench:        ['bench_press','db_bench','cable_chest_press'],
-db_bench:             ['bench_press','incline_bench','floor_press','dips'],
-goblet_squat:         ['squat','bulgarian_split_squat','db_lunge'],
-db_shoulder_press:    ['ohp','lateral_raise','dips'],
+const ALT={
+bench_press:['db_bench','incline_bench','floor_press','close_grip_bench','cable_chest_press','cable_fly'],
+weighted_pullup:['lat_pulldown','cable_row','db_row','barbell_row'],
+squat:['goblet_squat','bulgarian_split_squat','db_lunge'],
+rdl:['leg_curl_db','glute_bridge'],
+ohp:['db_shoulder_press','lateral_raise'],
+barbell_row:['cable_row','db_row','lat_pulldown'],
+cable_row:['db_row','barbell_row','lat_pulldown'],
+lat_pulldown:['weighted_pullup','cable_row','db_row'],
+face_pull:['rear_delt_fly','lateral_raise'],
+tricep_pushdown:['skull_crusher','dips'],
+cable_curl:['barbell_curl','hammer_curl'],
+db_lunge:['goblet_squat','bulgarian_split_squat'],
 };
 
-// ── BASELINE GROUPS (for baseline modal UI) ──────────
-const BASELINE_GROUPS = [
-{ label: 'Primary Lifts', ids: ['bench_press','squat','weighted_pullup','rdl','ohp','barbell_row'] },
-{ label: 'Cable Station',  ids: ['cable_row','lat_pulldown','tricep_pushdown','cable_curl','face_pull'] },
-{ label: 'Dumbbell',       ids: ['db_bench','db_row','db_shoulder_press','lateral_raise','hammer_curl','db_lunge'] },
+const WARMUPS={
+bench_press:[{name:'Band Pull-Apart',sets:'2×15',note:'Activate rear delts, open chest'},{name:'Shoulder CARs',sets:'5 each side',note:'Full rotation, slow and controlled'},{name:'Bar × 10',sets:'1×10',note:'Groove the bar path'},{name:'50% × 5',sets:'1×5',note:'Light weight, perfect form'},{name:'70% × 3',sets:'1×3',note:'Building intensity'},{name:'85% × 1',sets:'1×1',note:'Prime CNS — then working weight'}],
+squat:[{name:'Hip 90/90 Stretch',sets:'60s each side',note:'Open hips before loading'},{name:'Goblet Squat',sets:'2×10 light',note:'Groove depth, elbows up'},{name:'Adductor Rockback',sets:'10 each side',note:'Groin mobility for full depth'},{name:'Bar × 10',sets:'1×10',note:'Feel bar position, brace practice'},{name:'50% × 5',sets:'1×5',note:'Build the pattern'},{name:'75% × 2',sets:'1×2',note:'Get tight, then working weight'}],
+weighted_pullup:[{name:'Dead Hang',sets:'2×30s',note:'Decompress spine, grip hard'},{name:'Scapular Pull-Ups',sets:'2×10',note:'Depress and retract — no arm bend'},{name:'Bodyweight × 3',sets:'1×3',note:'Feel the movement before adding weight'}],
+rdl:[{name:'Cat-Cow',sets:'10 reps',note:'Mobilise lumbar spine'},{name:'Hip Hinge with Dowel',sets:'2×10',note:'Groove hinge — rod stays on spine'},{name:'50% × 8',sets:'1×8',note:'Feel hamstring stretch at bottom'}],
+ohp:[{name:'Thoracic Rotation',sets:'10 each side',note:'Open upper back for pressing'},{name:'Face Pull',sets:'2×15 light',note:'Pre-activate rear delts'},{name:'Bar × 10',sets:'1×10',note:'Groove path, bar travels vertical'},{name:'60% × 5',sets:'1×5',note:'Build to working weight'}],
+};
+const DEFAULT_WARMUP=[{name:'Light Cardio',sets:'3-5 min',note:'Raise core temp'},{name:'Joint Circles',sets:'10 each',note:'Wrists, elbows, shoulders, hips'},{name:'Dynamic Stretch',sets:'30s each',note:'Leg swings, arm circles, torso rotations'}];
+
+const TECHNIQUE={
+bench_press:['5 points of contact: head, upper traps, glutes, both feet flat','Retract and depress scapulae before unracking — hold this throughout','Bar path: slight diagonal from chest toward shoulders, not straight up','Leg drive: push floor away, transfer force through hips to upper back','Touch chest with controlled eccentric — 2-3 seconds down, explosive up','Grip just outside shoulder width, wrists stacked directly over elbows'],
+squat:['360-degree brace — breathe into belly, sides, and back, not just forward','Hip crease must pass below knee — depth is non-negotiable, always','Knees track toes throughout — no caving at any point in the lift','Drive up by pushing the floor apart — cue "spread the floor" with feet','Keep chest up on ascent — don't let hips shoot first','Controlled descent: 2-3 seconds, don't free-fall into the hole'],
+weighted_pullup:['Dead hang start — fully extend arms, engage lats before initiating','Lead with elbows driving down and back — not hands pulling up','Chin clears bar at top — full range, no partial reps','Control the descent — 2-3 second eccentric builds the most strength','Added weight hangs from belt at centre of gravity — check it doesn't swing'],
+rdl:['Hinge at hips — soft knee bend, this is NOT a squat movement','Bar stays in contact with legs the entire way down','Feel hamstring stretch at bottom — that is your end range, not the floor','Neutral spine non-negotiable — any lower back rounding is a hard stop','Drive hips forward to stand, hard glute squeeze at the top'],
+ohp:['Feet shoulder-width, glutes and core braced and locked throughout','Bar starts at upper chest, not clavicle — protect the shoulder joint','Slight back lean is natural — avoid excessive lumbar extension','Bar travels in a straight vertical line — head moves back then forward','Lock out fully at top — press tall, don't shortchange the top range'],
+cable_row:['Sit tall — no rounding to reach further forward at the start','Initiate pull with scapular retraction BEFORE bending elbows','Elbows drive back past ribcage — full range, not half-rep territory','Pause and squeeze upper back hard at peak contraction for 1 second','Control the return — don't let the stack pull you forward'],
+face_pull:['Cable must be at eye height — not lower','External rotate fully at end range — thumbs finish behind your ears','Elbows stay high — at or above shoulder level throughout','Slow tempo throughout — this is not a power exercise','15-20 reps with moderate weight — volume is the goal here'],
+};
+const DEFAULT_TECHNIQUE=['Full range of motion — never cut reps short','Controlled eccentric — 2-3 seconds on the way down','Breathe: exhale on effort, inhale on return','If form breaks down, the set ends immediately'];
+
+const BASELINE_GROUPS=[
+{label:'Primary Lifts',ids:['bench_press','squat','weighted_pullup','rdl','ohp','barbell_row']},
+{label:'Cable Station',ids:['cable_row','lat_pulldown','tricep_pushdown','cable_curl','face_pull']},
+{label:'Dumbbell',ids:['db_bench','db_row','db_shoulder_press','lateral_raise','hammer_curl','db_lunge']},
 ];
 
-// ── CONFIG ───────────────────────────────────────────
-const DEFAULT_WHOOP = {recovery:73, hrv:68, restingHR:52, sleepScore:85, sleepHours:7.2, strain:8.2};
+const DEFAULT_WHOOP={recovery:73,hrv:68,restingHR:52,sleepScore:85,sleepHours:7.2,strain:8.2};
 
-function useWHOOP() {
-  const [whoop, setWhoop] = useState(DEFAULT_WHOOP);
-  const [needsAuth, setNeedsAuth] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [tick, setTick] = useState(0);
-  const refetch = () => setTick(t => t + 1);
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const [recoveryRes, sleepRes] = await Promise.all([
-          fetch('/whoop/recovery'),
-          fetch('/whoop/sleep'),
-        ]);
-        if (recoveryRes.status === 401 || sleepRes.status === 401) {
-          setNeedsAuth(true);
-          setLoading(false);
-          return;
-        }
-        const recoveryData = await recoveryRes.json();
-        const sleepData = await sleepRes.json();
-        const r = recoveryData?.records?.[0]?.score;
-        const s = sleepData?.records?.[0]?.score;
-        if (r || s) {
+function useWHOOP(){
+  const[whoop,setWhoop]=useState(DEFAULT_WHOOP);
+  const[needsAuth,setNeedsAuth]=useState(false);
+  const[loading,setLoading]=useState(true);
+  const[tick,setTick]=useState(0);
+  const refetch=()=>setTick(t=>t+1);
+  useEffect(()=>{
+    async function fetchData(){
+      try{
+        const[recoveryRes,sleepRes]=await Promise.all([fetch('/whoop/recovery'),fetch('/whoop/sleep')]);
+        if(recoveryRes.status===401||sleepRes.status===401){setNeedsAuth(true);setLoading(false);return;}
+        const recoveryData=await recoveryRes.json();
+        const sleepData=await sleepRes.json();
+        const r=recoveryData?.records?.[0]?.score;
+        const s=sleepData?.records?.[0]?.score;
+        if(r||s){
           setWhoop({
-            recovery: r?.recovery_score ?? DEFAULT_WHOOP.recovery,
-            hrv: r?.hrv_rmssd_milli != null ? Math.round(r.hrv_rmssd_milli) : DEFAULT_WHOOP.hrv,
-            restingHR: r?.resting_heart_rate ?? DEFAULT_WHOOP.restingHR,
-            sleepScore: s?.sleep_performance_percentage ?? DEFAULT_WHOOP.sleepScore,
-            sleepHours: s?.stage_summary?.total_in_bed_time_milli != null
-              ? +((s.stage_summary.total_in_bed_time_milli / 3600000).toFixed(1))
-              : DEFAULT_WHOOP.sleepHours,
-            strain: DEFAULT_WHOOP.strain,
+            recovery:r?.recovery_score??DEFAULT_WHOOP.recovery,
+            hrv:r?.hrv_rmssd_milli!=null?Math.round(r.hrv_rmssd_milli):DEFAULT_WHOOP.hrv,
+            restingHR:r?.resting_heart_rate??DEFAULT_WHOOP.restingHR,
+            sleepScore:s?.sleep_performance_percentage??DEFAULT_WHOOP.sleepScore,
+            sleepHours:s?.stage_summary?.total_in_bed_time_milli!=null
+              ?+((s.stage_summary.total_in_bed_time_milli/3600000).toFixed(1))
+              :DEFAULT_WHOOP.sleepHours,
+            strain:DEFAULT_WHOOP.strain,
           });
           setNeedsAuth(false);
         }
-      } catch {
-      } finally {
-        setLoading(false);
-      }
+      }catch{}finally{setLoading(false);}
     }
     fetchData();
-  }, [tick]);
-  useEffect(() => {
-    const handler = (e) => { if (e.data === 'whoop_connected') refetch(); };
-    window.addEventListener('message', handler);
-    return () => window.removeEventListener('message', handler);
-  }, []);
-  return { whoop, needsAuth, loading };
+  },[tick]);
+  useEffect(()=>{
+    const handler=(e)=>{if(e.data==='whoop_connected')refetch();};
+    window.addEventListener('message',handler);
+    return()=>window.removeEventListener('message',handler);
+  },[]);
+  return{whoop,needsAuth,loading};
 }
-const MUSCLE_TARGETS = {Chest:14,Lats:16,'Upper Back':14,Shoulders:12,Quads:14,Hamstrings:12,Biceps:12,Triceps:12,Core:10};
-const WEEK_MS = 7*24*60*60*1000;
+const MUSCLE_TARGETS={Chest:14,Lats:16,'Upper Back':14,Shoulders:12,Quads:14,Hamstrings:12,Biceps:12,Triceps:12,Core:10};
+const WEEK_MS=7*24*60*60*1000;
+const API_KEY=import.meta.env.VITE_ANTHROPIC_KEY;
+
+// ── GOAL TEMPLATES ─────────────────────────────────
+const GOAL_TEMPLATES=[
+{id:'t_bench',    emoji:'🏋️',title:'100kg Bench Press',      type:'strength',exerciseId:'bench_press',    targetValue:100,targetReps:1, unit:'kg',  gated:false,priority:1,accessoryIds:['close_grip_bench','incline_bench','tricep_pushdown','dips','face_pull']},
+{id:'t_squat',    emoji:'🦵',title:'140kg Back Squat',        type:'strength',exerciseId:'squat',          targetValue:140,targetReps:1, unit:'kg',  gated:false,priority:1,accessoryIds:['goblet_squat','bulgarian_split_squat','rdl','glute_bridge']},
+{id:'t_deadlift', emoji:'⚡',title:'180kg Deadlift',          type:'strength',exerciseId:'rdl',            targetValue:180,targetReps:1, unit:'kg',  gated:false,priority:1,accessoryIds:['barbell_row','glute_bridge','leg_curl_db']},
+{id:'t_ohp',      emoji:'🎯',title:'80kg Overhead Press',     type:'strength',exerciseId:'ohp',            targetValue:80, targetReps:1, unit:'kg',  gated:false,priority:2,accessoryIds:['db_shoulder_press','lateral_raise','face_pull','tricep_pushdown']},
+{id:'t_row',      emoji:'💪',title:'100kg Barbell Row',       type:'strength',exerciseId:'barbell_row',    targetValue:100,targetReps:5, unit:'kg',  gated:false,priority:2,accessoryIds:['cable_row','lat_pulldown','barbell_curl','face_pull']},
+{id:'t_sap',      emoji:'🤸',title:'Single-Arm Pull-Up',      type:'skill',   exerciseId:'weighted_pullup',targetValue:1,  targetReps:1, unit:'rep', gated:true, priority:1,gateExerciseId:'weighted_pullup',gateTargetKg:40,gateLabel:'Requires +40kg weighted pull-up',accessoryIds:['weighted_pullup','lat_pulldown','cable_row','hammer_curl']},
+{id:'t_muscleup', emoji:'🔥',title:'Strict Muscle-Up',        type:'skill',   exerciseId:'weighted_pullup',targetValue:1,  targetReps:1, unit:'rep', gated:true, priority:1,gateExerciseId:'weighted_pullup',gateTargetKg:20,gateLabel:'Requires 10 strict pull-ups + dip strength',accessoryIds:['weighted_pullup','dips','lat_pulldown']},
+{id:'t_pullups',  emoji:'📈',title:'20 Consecutive Pull-Ups', type:'volume',  exerciseId:'weighted_pullup',targetValue:20, targetReps:20,unit:'reps',gated:false,priority:2,accessoryIds:['lat_pulldown','cable_row','barbell_curl','hammer_curl']},
+{id:'t_bf',       emoji:'⚖️',title:'15% Body Fat',            type:'body',    exerciseId:null,             targetValue:15, targetReps:null,unit:'% BF',gated:false,priority:2,accessoryIds:[]},
+];
+
+const GOAL_EXERCISE_CHAINS={
+bench_press:    {primary:'bench_press',    accessories:['close_grip_bench','incline_bench','db_bench','tricep_pushdown','dips','face_pull']},
+squat:          {primary:'squat',          accessories:['goblet_squat','bulgarian_split_squat','rdl','glute_bridge','db_lunge']},
+rdl:            {primary:'rdl',            accessories:['glute_bridge','leg_curl_db','barbell_row']},
+ohp:            {primary:'ohp',            accessories:['db_shoulder_press','lateral_raise','face_pull','rear_delt_fly','tricep_pushdown']},
+barbell_row:    {primary:'barbell_row',    accessories:['cable_row','lat_pulldown','barbell_curl','face_pull','db_row']},
+weighted_pullup:{primary:'weighted_pullup',accessories:['lat_pulldown','cable_row','hammer_curl','barbell_curl','face_pull']},
+};
 
 // ═══════════════════════════════════════════════════
-// STORAGE SERVICE
+// STORAGE
 // ═══════════════════════════════════════════════════
-const DB = {
-get(k)       {try{const r=localStorage.getItem(k);return r?JSON.parse(r):null;}catch{return null;}},
-set(k,v)     {try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}},
-list(p)      {try{return Object.keys(localStorage).filter(k=>k.startsWith(p));}catch{return[];}},
-getEx(id)    {return DB.get(`ex:${id}`)||{id,lastWeight:null,bestWeight:null,lastRPE:null,lastReps:null,e1rmHistory:[],sessionCount:0};},
-saveEx(id,d) {return DB.set(`ex:${id}`,{...d,updatedAt:new Date().toISOString()});},
-saveSess(s)  {return DB.set(`session:${new Date().toISOString()}`,s);},
-getSessions(n=20){return DB.list('session:').sort().reverse().slice(0,n).map(k=>DB.get(k)).filter(Boolean);},
-getGoals()   {return DB.get('goals')||[{id:'bench',title:'100kg Bench Press',emoji:'🏋️',type:'strength',gated:false,created:new Date().toISOString()},{id:'sap',title:'Single-Arm Pull-Up',emoji:'💪',type:'skill',gated:true,gateLabel:'Requires +40kg weighted pull-up',created:new Date().toISOString()}];},
-saveGoals(g) {return DB.set('goals',g);},
-getBodyLog() {return DB.get('bodylog')||[{date:'2026-01-01',weight:86.2,bf:21.2},{date:'2026-02-01',weight:85.1,bf:20.8},{date:'2026-03-01',weight:84.3,bf:20.1},{date:'2026-04-03',weight:84.0,bf:19.8}];},
-addBody(e)   {const l=DB.getBodyLog();l.push({...e,date:new Date().toISOString().split('T')[0]});return DB.set('bodylog',l.slice(-60));},
+const DB={
+get(k)        {try{const r=localStorage.getItem(k);return r?JSON.parse(r):null;}catch{return null;}},
+set(k,v)      {try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}},
+list(p)       {try{return Object.keys(localStorage).filter(k=>k.startsWith(p));}catch{return[];}},
+getEx(id)     {return DB.get(`ex:${id}`)||{id,lastWeight:null,bestWeight:null,lastRPE:null,lastReps:null,e1rmHistory:[],sessionCount:0,rpeHistory:[]};},
+saveEx(id,d)  {return DB.set(`ex:${id}`,{...d,updatedAt:new Date().toISOString()});},
+saveSess(s)   {return DB.set(`session:${s.completedAt}`,s);},
+getSessions(n=30){return DB.list('session:').sort().reverse().slice(0,n).map(k=>DB.get(k)).filter(Boolean);},
+getGoals()    {return DB.get('goals')||[
+{id:'bench',emoji:'🏋️',title:'100kg Bench Press',type:'strength',exerciseId:'bench_press',targetValue:100,targetReps:1,unit:'kg',gated:false,priority:1,status:'active',accessoryIds:['close_grip_bench','incline_bench','tricep_pushdown','dips','face_pull'],created:new Date().toISOString()},
+{id:'sap',emoji:'🤸',title:'Single-Arm Pull-Up',type:'skill',exerciseId:'weighted_pullup',targetValue:1,targetReps:1,unit:'rep',gated:true,priority:2,status:'active',gateExerciseId:'weighted_pullup',gateTargetKg:40,gateLabel:'Requires +40kg weighted pull-up',accessoryIds:['weighted_pullup','lat_pulldown','cable_row','hammer_curl'],created:new Date().toISOString()},
+];},
+saveGoals(g)  {return DB.set('goals',g);},
+getBodyLog()  {return DB.get('bodylog')||[{date:'2026-01-01',weight:86.2,bf:21.2},{date:'2026-02-01',weight:85.1,bf:20.8},{date:'2026-03-01',weight:84.3,bf:20.1},{date:'2026-04-03',weight:84.0,bf:19.8}];},
+addBody(e)    {const l=DB.getBodyLog();l.push({...e,date:new Date().toISOString().split('T')[0]});return DB.set('bodylog',l.slice(-60));},
+getChatHistory(){return DB.get('chat_history')||[];},
+saveChatHistory(h){return DB.set('chat_history',h.slice(-60));},
+getWeeklyReview(){return DB.get('weekly_review');},
+saveWeeklyReview(r){return DB.set('weekly_review',r);},
+getPatternInsights(){return DB.get('pattern_insights')||[];},
+savePatternInsights(p){return DB.set('pattern_insights',p);},
 };
 
 // ═══════════════════════════════════════════════════
 // ENGINE
 // ═══════════════════════════════════════════════════
-const Engine = {
+const Engine={
 suggestWeight(h,cat){
 if(!h?.lastWeight)return null;
-const rpe=parseInt(h.lastRPE)||8, inc=cat==='compound'?2.5:1.25;
+const rpe=parseInt(h.lastRPE)||8,inc=cat==='compound'?2.5:1.25;
 let w=h.lastWeight;
-if(rpe<=5)w*=1.075; else if(rpe===6)w*=1.05; else if(rpe===7)w*=1.025;
-else if(rpe===8)w+=inc; else if(rpe>=10)w*=0.95;
+if(rpe<=5)w*=1.075;else if(rpe===6)w*=1.05;else if(rpe===7)w*=1.025;
+else if(rpe===8)w+=inc;else if(rpe===9)w=w;else w*=0.95;
 return Math.round(w*4)/4;
 },
 e1rm(w,r){return Math.round(w*(1+r/30)*10)/10;},
@@ -173,11 +200,11 @@ plateau(hist){if(!hist||hist.length<3)return false;const l=hist.slice(-3).map(e=
 progressNote(rpe){
 const n=parseInt(rpe);
 if(n<=5)return{text:'⚡ Way too easy — +7.5% next session',color:C.green};
-if(n===6)return{text:'↑ Too easy — +5% next session',color:C.green};
-if(n===7)return{text:'↑ Slightly easy — small increase',color:C.green};
+if(n===6)return{text:'↑ Too easy — weight increasing ~5%',color:C.green};
+if(n===7)return{text:'↑ Good — small weight increase next session',color:C.green};
 if(n===8)return{text:'✓ Perfect — standard progression applied',color:C.green};
-if(n===9)return{text:'↔ Near max — holding weight',color:C.amber};
-return{text:'↓ Too heavy — reducing 5%',color:C.red};
+if(n===9)return{text:'↔ Near max — holding weight, build volume',color:C.amber};
+return{text:'↓ Too heavy — reducing weight 5%',color:C.red};
 },
 rest(cat,rpe,rec){
 const base={compound:240,accessory:75,isolation:45}[cat]||90;
@@ -185,7 +212,91 @@ const rm=parseInt(rpe)>=9?60:parseInt(rpe)>=8?30:parseInt(rpe)<=6?-30:0;
 const mod=rec<34?1.3:rec<67?1.05:0.9;
 return Math.max(30,Math.round((base+rm)*mod));
 },
-plateauNote(id){return{bench_press:'Switch to close-grip bench for 2 sessions.',squat:'Try pause squats at 80% to bust weak point.',weighted_pullup:'Add +5kg, drop to 3 reps. Or switch to lat pulldown volume.',rdl:'Switch to deficit RDLs for extra range.',ohp:'Try DB press for independent arm development.'}[id]||'Change rep range to break the stall.';},
+plateauNote(id){return{bench_press:'Switch to close-grip bench for 2 sessions — builds lockout.',squat:'Try pause squats at 80% to break weak point at depth.',weighted_pullup:'Add +5kg, drop to 3 reps, or switch to 6-rep range.',rdl:'Switch to deficit RDLs for extra range of motion.'}[id]||'Change rep range to break the stall.';},
+getWarmup(exerciseIds){const mainId=exerciseIds.find(id=>WARMUPS[id]);return mainId?WARMUPS[mainId]:DEFAULT_WARMUP;},
+// Detect injury risk flags from RPE trend
+injuryFlags(sessions){
+const flags=[];
+const byExercise={};
+sessions.slice(0,6).forEach(s=>s.exercises?.forEach(e=>{
+if(!byExercise[e.id])byExercise[e.id]=[];
+const avgRPE=e.sets?.length?e.sets.reduce((a,s)=>a+(s.rpe||0),0)/e.sets.length:null;
+if(avgRPE)byExercise[e.id].push(avgRPE);
+}));
+Object.entries(byExercise).forEach(([id,rpes])=>{
+if(rpes.length>=3){
+const trend=rpes[0]-rpes[rpes.length-1];
+if(trend>1.5)flags.push({exerciseId:id,exerciseName:EX[id]?.name||id,message:`RPE trending up ${trend.toFixed(1)} points over last ${rpes.length} sessions at same weight. Consider technique check or deload.`,color:C.amber});
+}
+});
+return flags;
+},
+// Goal trajectory projection
+projectGoal(e1rmHistory,targetE1RM){
+if(!e1rmHistory||e1rmHistory.length<2)return null;
+const recent=e1rmHistory.slice(-6);
+const gains=[];
+for(let i=1;i<recent.length;i++)gains.push(recent[i].value-recent[i-1].value);
+const avgGain=gains.reduce((a,b)=>a+b,0)/gains.length;
+if(avgGain<=0)return null;
+const current=recent[recent.length-1].value;
+const sessionsNeeded=Math.ceil((targetE1RM-current)/avgGain);
+const weeksNeeded=Math.ceil(sessionsNeeded/2);
+const targetDate=new Date();
+targetDate.setDate(targetDate.getDate()+weeksNeeded*7);
+return{weeksNeeded,targetDate:targetDate.toLocaleDateString('en-GB',{month:'short',year:'numeric'}),avgGainPerSession:avgGain.toFixed(1),sessionsNeeded};
+},
+// Predict tomorrow's readiness
+predictTomorrow(whoop){
+const{strain,sleepScore,recovery}=whoop;
+let predicted=recovery;
+if(strain>14)predicted-=12;else if(strain>10)predicted-=6;
+if(sleepScore<70)predicted-=8;else if(sleepScore>85)predicted+=5;
+predicted=Math.max(10,Math.min(99,Math.round(predicted)));
+const tier=predicted>=67?{label:'GREEN',color:C.green}:predicted>=34?{label:'YELLOW',color:C.amber}:{label:'RED',color:C.red};
+return{score:predicted,...tier};
+},
+// Between-set coaching
+betweenSetCoach(setData,setNum,totalSets,exerciseName){
+const{rpe,weight,reps}=setData;
+const remaining=totalSets-setNum;
+if(remaining===0)return null;
+if(rpe>=10)return{text:`${exerciseName} felt maximal. Drop ${EX.bench_press?.cat==='compound'?'5kg':'2.5kg'} for remaining sets to keep quality.`,color:C.red};
+if(rpe===9&&remaining>=2)return{text:`RPE 9 with ${remaining} sets left — consider reducing weight 2.5kg now to maintain form through the session.`,color:C.amber};
+if(rpe<=6&&remaining>=1)return{text:`That felt easy. If you can add 2.5kg for the next set without breaking form, do it.`,color:C.green};
+if(rpe===8&&setNum===1)return{text:`Perfect RPE 8 on set 1. Hold this weight through all ${totalSets} sets — that's the target.`,color:C.green};
+return null;
+},
+// Pattern analysis
+async analysePatterns(sessions,apiKey){
+if(sessions.length<5)return[];
+const sessionData=sessions.slice(0,20).map(s=>({
+date:s.completedAt?.split('T')[0],
+whoopRecovery:s.whoopRecovery,
+totalVolume:s.totalVolume,
+durationMin:s.durationMin,
+avgRPE:s.exercises?.reduce((a,e)=>a+(e.sets?.reduce((b,set)=>b+(set.rpe||0),0)||0),0)/(s.exercises?.reduce((a,e)=>a+(e.sets?.length||0),0)||1),
+exercises:s.exercises?.map(e=>({id:e.id,completedSets:e.completedSets})),
+}));
+try{
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:`Analyse training patterns from this session data and surface 3 specific, actionable insights. Focus on correlations between WHOOP recovery and performance, volume trends, and consistency patterns.
+
+Data: ${JSON.stringify(sessionData)}
+
+Return ONLY JSON array (no markdown): [{"title":"short insight title","detail":"one specific sentence with numbers","color":"green|amber|red","icon":"emoji"}]
+
+Examples of good insights:
+
+- "Your bench volume is 18% higher on days when HRV exceeds 65ms"
+- "You train 40% less frequently on Mondays — consider scheduling rest on Sundays"
+- "Average session duration has increased 12 minutes over the last 4 weeks"
+
+Be specific and use actual numbers from the data. No generic advice.`}]})});
+const data=await res.json();
+const raw=data.content?.find(b=>b.type==='text')?.text||'[]';
+return JSON.parse(raw.replace(/`json|`/g,'').trim());
+}catch{return[];}
+},
 };
 
 function weekVol(sessions){
@@ -199,75 +310,478 @@ return c;
 // ═══════════════════════════════════════════════════
 // UI PRIMITIVES
 // ═══════════════════════════════════════════════════
-const Card=({children,style,glow,onClick})=><div onClick={onClick} style={{background:C.bg1,border:`1px solid ${glow?glow+'44':C.border}`,borderRadius:14,padding:'16px 18px',boxShadow:glow?`0 0 20px ${glow}12`:'none',cursor:onClick?'pointer':'default',...style}}>{children}</div>;
+const Card=({children,style,glow,onClick})=><div onClick={onClick} style={{background:C.bg1,border:`1px solid ${glow?glow+'44':C.border}`,borderRadius:14,padding:'16px 18px',boxShadow:glow?`0 0 24px ${glow}14`:'none',cursor:onClick?'pointer':'default',...style}}>{children}</div>;
 const Label=({children,color})=><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,letterSpacing:'0.13em',color:color||C.t2,textTransform:'uppercase',marginBottom:2}}>{children}</div>;
 const Pill=({children,color,small})=><span style={{fontFamily:"'DM Mono',monospace",fontSize:small?9:10,color,background:color+'20',border:`1px solid ${color}44`,borderRadius:4,padding:small?'1px 6px':'2px 8px',display:'inline-block'}}>{children}</span>;
 const Btn=({children,onClick,variant='primary',disabled,small,style})=>{
-const v={primary:{bg:C.green,color:C.bg0,border:'none'},ghost:{bg:'transparent',color:C.t0,border:`1px solid ${C.border}`},amber:{bg:C.amber+'20',color:C.amber,border:`1px solid ${C.amber}44`},danger:{bg:C.red+'20',color:C.red,border:`1px solid ${C.red}44`},blue:{bg:C.blue+'20',color:C.blue,border:`1px solid ${C.blue}44`}}[variant];
-return<button onClick={onClick} disabled={disabled} style={{background:v.bg,color:v.color,border:v.border,fontFamily:"'Outfit',sans-serif",fontWeight:600,fontSize:small?12:14,borderRadius:10,padding:small?'8px 14px':'13px 20px',cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.4:1,width:'100%',transition:'opacity 0.15s',...style}}>{children}</button>;
+const v={primary:{bg:C.green,color:C.bg0,border:'none'},ghost:{bg:'transparent',color:C.t0,border:`1px solid ${C.border}`},amber:{bg:C.amber+'20',color:C.amber,border:`1px solid ${C.amber}44`},danger:{bg:C.red+'20',color:C.red,border:`1px solid ${C.red}44`},blue:{bg:C.blue+'20',color:C.blue,border:`1px solid ${C.blue}44`},purple:{bg:C.purple+'20',color:C.purple,border:`1px solid ${C.purple}44`}}[variant];
+return<button onClick={onClick} disabled={disabled} style={{background:v.bg,color:v.color,border:v.border,fontFamily:"'Outfit',sans-serif",fontWeight:600,fontSize:small?12:14,borderRadius:10,padding:small?'8px 14px':'13px 20px',cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.4:1,width:'100%',transition:'all 0.15s',...style}}>{children}</button>;
 };
 const Spinner=({size=32})=><div style={{width:size,height:size,border:`3px solid ${C.border}`,borderTopColor:C.green,borderRadius:'50%',animation:'spin 0.7s linear infinite',flexShrink:0}}/>;
 const fmtTime=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const fmtDate=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-const tier=r=>r>=67?{label:'GREEN',color:C.green,msg:'Full intensity. Push hard.'}:r>=34?{label:'YELLOW',color:C.amber,msg:'Moderate session. −1 set per compound.'}:{label:'RED',color:C.red,msg:'Deload. 70% weights, technique focus.'};
+const tier=r=>r>=67?{label:'GREEN',color:C.green,msg:'Full intensity. Push hard.'}:r>=34?{label:'YELLOW',color:C.amber,msg:'Moderate session. -1 set per compound.'}:{label:'RED',color:C.red,msg:'Deload. 70% weights, technique focus.'};
 
 // ═══════════════════════════════════════════════════
-// BOTTOM NAV
+// PR CELEBRATION
 // ═══════════════════════════════════════════════════
-function BottomNav({screen,setScreen}){
-const tabs=[{id:'dashboard',icon:'◈',label:'Today'},{id:'workout',icon:'⬡',label:'Train'},{id:'goals',icon:'◎',label:'Goals'},{id:'analytics',icon:'⌬',label:'Data'}];
-return<nav style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:430,margin:'0 auto',height:68,background:C.bg1+'f0',borderTop:`1px solid ${C.border}`,display:'flex',alignItems:'center',justifyContent:'space-around',zIndex:100,backdropFilter:'blur(24px)'}}>
-{tabs.map(t=><button key={t.id} onClick={()=>setScreen(t.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,padding:'8px 24px'}}>
-<span style={{fontSize:18,color:screen===t.id?C.green:C.t2,transition:'color 0.2s'}}>{t.icon}</span>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,letterSpacing:'0.1em',color:screen===t.id?C.green:C.t2,textTransform:'uppercase'}}>{t.label}</span>
-</button>)}
-
-  </nav>;
+function PRCelebration({pr,onDismiss}){
+const cols=[C.green,C.amber,C.blue,C.purple,C.red];
+useEffect(()=>{const t=setTimeout(onDismiss,4000);return()=>clearTimeout(t);},[onDismiss]);
+return(
+<div onClick={onDismiss} style={{position:'fixed',inset:0,zIndex:300,display:'flex',alignItems:'center',justifyContent:'center',background:'#000000bb',animation:'fadeIn 0.3s ease'}}>
+{Array.from({length:20},(_,i)=><div key={i} style={{position:'absolute',left:`${10+Math.random()*80}%`,top:`${-5+Math.random()*30}%`,width:8,height:8,borderRadius:Math.random()>0.5?'50%':2,background:cols[i%5],animation:`confetti ${1.5+Math.random()*2}s ease-in ${Math.random()*0.5}s forwards`}}/>)}
+<div style={{textAlign:'center',animation:'prPop 0.5s cubic-bezier(.32,.72,0,1)',padding:'0 40px'}}>
+<div style={{fontSize:64,marginBottom:12}}>🏆</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:32,fontWeight:800,color:C.green,marginBottom:6}}>New PR!</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:18,color:C.t0,marginBottom:8}}>{pr.exerciseName}</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.green,marginBottom:8}}>{pr.e1rm}kg e1RM</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t2}}>{pr.weight}kg × {pr.reps} reps</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:20}}>tap to dismiss</div>
+</div>
+</div>
+);
 }
 
 // ═══════════════════════════════════════════════════
-// STRENGTH BASELINE MODAL
+// SESSION RATING MODAL
 // ═══════════════════════════════════════════════════
-function BaselineModal({onClose}){
-const [vals,setVals]=useState({});
-const [saving,setSaving]=useState(false);
-const [saved,setSaved]=useState(false);
+function SessionRating({sessionRecord,onComplete}){
+const [rating,setRating]=useState(0);
+const [feel,setFeel]=useState(3);
+const [volumeRight,setVolumeRight]=useState(null);
+const feelLabels=['Terrible','Poor','OK','Good','Great'];
+const feelColors=[C.red,C.amber,C.amber,C.green,C.green];
+
+const save=()=>{
+const rated={...sessionRecord,rating,feel,feelLabel:feelLabels[feel-1],volumeRight,ratedAt:new Date().toISOString()};
+DB.saveSess(rated);
+onComplete();
+};
+
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',padding:'24px 20px 32px',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+<Label>Session Complete</Label>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4,marginBottom:20}}>How did it go?</div>
+
+    {/* Star rating */}
+    <div style={{marginBottom:24}}>
+      <Label color={C.t1}>Overall Session</Label>
+      <div style={{display:'flex',gap:8,marginTop:12,justifyContent:'center'}}>
+        {[1,2,3,4,5].map(s=>(
+          <button key={s} onClick={()=>setRating(s)} style={{background:'none',border:'none',cursor:'pointer',fontSize:36,opacity:s<=rating?1:0.25,transition:'all 0.15s',transform:s<=rating?'scale(1.1)':'scale(1)'}}>⭐</button>
+        ))}
+      </div>
+    </div>
+
+    {/* How did you feel */}
+    <div style={{marginBottom:24}}>
+      <Label color={C.t1}>Energy & Feel</Label>
+      <div style={{display:'flex',gap:8,marginTop:12}}>
+        {feelLabels.map((l,i)=>(
+          <button key={l} onClick={()=>setFeel(i+1)} style={{flex:1,background:feel===i+1?feelColors[i]+'22':'transparent',border:`1px solid ${feel===i+1?feelColors[i]+'66':C.border}`,borderRadius:8,padding:'10px 4px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:9,color:feel===i+1?feelColors[i]:C.t2,textAlign:'center',transition:'all 0.15s'}}>{l}</button>
+        ))}
+      </div>
+    </div>
+
+    {/* Volume right? */}
+    <div style={{marginBottom:24}}>
+      <Label color={C.t1}>Was the volume right?</Label>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:12}}>
+        {[{l:'Too much',v:'too_much',c:C.red},{l:'Just right',v:'right',c:C.green},{l:'Too little',v:'too_little',c:C.amber}].map(({l,v,c})=>(
+          <button key={v} onClick={()=>setVolumeRight(v)} style={{background:volumeRight===v?c+'22':'transparent',border:`1px solid ${volumeRight===v?c+'66':C.border}`,borderRadius:8,padding:'12px 6px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:volumeRight===v?c:C.t2,textAlign:'center'}}>{l}</button>
+        ))}
+      </div>
+    </div>
+
+    <Btn onClick={save} disabled={rating===0||!volumeRight}>Save & Finish</Btn>
+    <Btn onClick={onComplete} variant="ghost" style={{marginTop:8}}>Skip</Btn>
+  </div>
+</div>
+
+);
+}
+
+// ═══════════════════════════════════════════════════
+// WEEKLY REVIEW MODAL
+// ═══════════════════════════════════════════════════
+function WeeklyReview({onClose}){
+const [review,setReview]=useState(null);
+const [loading,setLoading]=useState(true);
 
 useEffect(()=>{
-const v={};
-Object.keys(EX).forEach(id=>{
-const h=DB.getEx(id);
-v[id]={weight:h.lastWeight||EX[id].def||'',reps:h.lastReps||EX[id].reps||''};
-});
-setVals(v);
+const cached=DB.getWeeklyReview();
+const cacheAge=cached?.generatedAt?Date.now()-new Date(cached.generatedAt).getTime():Infinity;
+if(cached&&cacheAge<24*60*60*1000){setReview(cached);setLoading(false);return;}
+generateReview();
 },[]);
 
-const update=(id,field,val)=>setVals(prev=>({...prev,[id]:{...prev[id],[field]:val}}));
+const generateReview=async()=>{
+const sessions=DB.getSessions(20);
+const thisWeek=sessions.filter(s=>new Date(s.completedAt).getTime()>Date.now()-WEEK_MS);
+const lastWeek=sessions.filter(s=>{const t=new Date(s.completedAt).getTime();return t>Date.now()-WEEK_MS*2&&t<=Date.now()-WEEK_MS;});
+const bench=DB.getEx('bench_press');
+const pullup=DB.getEx('weighted_pullup');
+const vol=weekVol(sessions);
 
-const saveAll=()=>{
-setSaving(true);
-Object.entries(vals).forEach(([id,{weight,reps}])=>{
-if(!weight||!reps)return;
-const existing=DB.getEx(id);
-const w=parseFloat(weight),r=parseInt(reps);
-const e1=Engine.e1rm(w,r);
-DB.saveEx(id,{...existing,id,lastWeight:w,lastReps:r,lastRPE:existing.lastRPE||8,bestWeight:Math.max(w,existing.bestWeight||0),bestE1RM:Math.max(e1,existing.bestE1RM||0),e1rmHistory:existing.e1rmHistory?.length?existing.e1rmHistory:[{value:e1,date:new Date().toISOString()}],sessionCount:existing.sessionCount||0});
-});
-setSaving(false);setSaved(true);
-setTimeout(()=>onClose(),800);
+const ctx={
+  thisWeek:{sessions:thisWeek.length,totalVolume:thisWeek.reduce((a,s)=>a+(s.totalVolume||0),0),avgRecovery:thisWeek.length?Math.round(thisWeek.reduce((a,s)=>a+(s.whoopRecovery||70),0)/thisWeek.length):0},
+  lastWeek:{sessions:lastWeek.length,totalVolume:lastWeek.reduce((a,s)=>a+(s.totalVolume||0),0)},
+  benchE1RM:bench.bestE1RM?Math.round(bench.bestE1RM):null,
+  pullupBest:pullup.bestWeight,
+  volumeDebt:Object.entries(MUSCLE_TARGETS).map(([m,t])=>({muscle:m,done:vol[m]||0,target:t,debt:t-(vol[m]||0)})).sort((a,b)=>b.debt-a.debt).slice(0,3),
+};
+
+try{
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:`Generate a weekly training review for an advanced athlete focused on body recomposition with goals of 100kg bench press and single-arm pull-up.
+
+Weekly data: ${JSON.stringify(ctx)}
+
+Return ONLY JSON (no markdown):
+{
+"headline": "one punchy sentence summarising the week",
+"vsLastWeek": "comparison to last week — sessions and volume change with specific %",
+"win": "one specific thing that went well this week — use real numbers",
+"focus": "one specific thing to improve next week — actionable and concrete",
+"benchStatus": "one sentence on bench progress toward 100kg",
+"nextWeekPlan": "one sentence on what to prioritise next week given volume debt",
+"emoji": "single emoji representing this week's performance"
+}`}]})});
+const data=await res.json();
+const raw=data.content?.find(b=>b.type==='text')?.text||'{}';
+const parsed={...JSON.parse(raw.replace(/`json|`/g,'').trim()),generatedAt:new Date().toISOString(),...ctx};
+DB.saveWeeklyReview(parsed);setReview(parsed);
+}catch{
+const fallback={headline:'Review unavailable — check API connection',emoji:'📊',win:'Keep logging sessions to enable AI reviews',focus:'Connect API key to unlock weekly insights',generatedAt:new Date().toISOString()};
+setReview(fallback);
+}finally{setLoading(false);}
 };
 
 return(
 <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
-{/* Header */}
 <div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexShrink:0}}>
-<div>
-<Label>Setup</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Strength Baseline</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55}}>Log your current best for each exercise. The engine uses this to set starting weights and calculate your e1RM.</div>
+<div><Label>This Week</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Weekly Review</div></div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
 </div>
+<div style={{overflowY:'auto',padding:'16px 20px 24px',flex:1}}>
+{loading?<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:16,padding:'40px 0'}}><Spinner/><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>Analysing your week...</div></div>:(
+review&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+{/* Headline */}
+<div style={{background:C.green+'14',border:`1px solid ${C.green}33`,borderRadius:14,padding:'18px 16px',textAlign:'center'}}>
+<div style={{fontSize:40,marginBottom:8}}>{review.emoji}</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:17,fontWeight:700,color:C.t0,lineHeight:1.4}}>{review.headline}</div>
+</div>
+
+          {/* Stats */}
+          {review.thisWeek&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+            {[{l:'Sessions',v:review.thisWeek.sessions,c:C.green},{l:'Volume',v:`${Math.round(review.thisWeek.totalVolume/1000)}k`,u:'kg',c:C.blue},{l:'Avg Recovery',v:review.thisWeek.avgRecovery,u:'/100',c:C.amber}].map(({l,v,u,c})=>(
+              <Card key={l} style={{textAlign:'center',padding:'12px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:20,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u||''}</span></div></Card>
+            ))}
+          </div>}
+
+          {/* Insights */}
+          {[{label:'vs Last Week',text:review.vsLastWeek,color:C.blue,icon:'📈'},{label:'Win This Week',text:review.win,color:C.green,icon:'✅'},{label:'Focus Next Week',text:review.focus,color:C.amber,icon:'🎯'},{label:'Bench Progress',text:review.benchStatus,color:C.purple,icon:'🏋️'},{label:'Next Week Plan',text:review.nextWeekPlan,color:C.t0,icon:'📋'}].filter(i=>i.text).map(({label,text,color,icon})=>(
+            <Card key={label} style={{padding:'14px 16px'}}>
+              <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+                <span style={{fontSize:18,flexShrink:0}}>{icon}</span>
+                <div>
+                  <Label color={color}>{label}</Label>
+                  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t1,marginTop:6,lineHeight:1.6}}>{text}</div>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+</div>
+
+);
+}
+
+// ═══════════════════════════════════════════════════
+// RPE MODAL
+// ═══════════════════════════════════════════════════
+function RPEModal({onClose}){
+const levels=[{rpe:6,rir:4,feel:'Comfortable — clearly loads more left',example:'Could do 4+ more reps. You're barely working.',color:C.blue},{rpe:7,rir:3,feel:'Working but plenty in reserve',example:'Breathing harder. 3 more clean reps available.',color:C.blue},{rpe:8,rir:2,feel:'Challenging — TARGET for most sets',example:'Hard. You think you could squeeze out 2 more. Stop here.',color:C.green},{rpe:9,rir:1,feel:'Very hard — one rep left',example:'One more possible but it would be a real grind.',color:C.amber},{rpe:10,rir:0,feel:'Absolute maximum effort',example:'You literally could not do another rep with good form.',color:C.red}];
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+<div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',flexShrink:0}}>
+<div><Label>RPE Guide</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Rate of Perceived Exertion</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55,marginBottom:16}}>Key question: <span style={{color:C.green}}>how many more reps could you do?</span></div></div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
+</div>
+<div style={{overflowY:'auto',padding:'0 20px 24px',flex:1}}>
+{levels.map(l=>(
+<div key={l.rpe} style={{background:C.bg2,border:`1px solid ${l.color}33`,borderRadius:12,padding:'14px 16px',marginBottom:10}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
+<div style={{display:'flex',alignItems:'center',gap:10}}>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:24,fontWeight:500,color:l.color,width:32}}>R{l.rpe}</div>
+<div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{l.feel}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{l.rir} reps in reserve</div></div>
+</div>
+{l.rpe===8&&<Pill color={C.green} small>TARGET</Pill>}
+</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5,borderTop:`1px solid ${C.border}`,paddingTop:8,marginTop:4}}>{l.example}</div>
+</div>
+))}
+<div style={{background:C.blue+'14',border:`1px solid ${C.blue}33`,borderRadius:12,padding:'14px 16px',marginTop:4}}>
+<Label color={C.blue}>Calibration Tip</Label>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:8,lineHeight:1.6}}>"If my life depended on it, how many more reps could I do right now?" That honest answer is your RIR. Subtract from 10 = RPE.</div>
+</div>
+</div>
+</div>
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// TECHNIQUE PANEL
+// ═══════════════════════════════════════════════════
+function TechniquePanel({exerciseId,exerciseName,onClose}){
+const cues=TECHNIQUE[exerciseId]||DEFAULT_TECHNIQUE;
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'80vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.3s cubic-bezier(.32,.72,0,1)'}}>
+<div style={{padding:'20px 20px 12px',display:'flex',justifyContent:'space-between',flexShrink:0,borderBottom:`1px solid ${C.border}`}}>
+<div><Label color={C.blue}>Technique</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>{exerciseName}</div></div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
+</div>
+<div style={{overflowY:'auto',padding:'16px 20px 24px',flex:1}}>
+{cues.map((cue,i)=>(
+<div key={i} style={{display:'flex',gap:12,marginBottom:14,paddingBottom:14,borderBottom:i<cues.length-1?`1px solid ${C.border}`:'none'}}>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.blue,flexShrink:0,marginTop:1,width:20}}>{String(i+1).padStart(2,'0')}</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t1,lineHeight:1.6}}>{cue}</div>
+</div>
+))}
+</div>
+</div>
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// WARMUP SCREEN
+// ═══════════════════════════════════════════════════
+function WarmupScreen({exercises,onComplete}){
+const [step,setStep]=useState(0);
+const warmup=Engine.getWarmup(exercises.map(e=>e.id));
+const isDone=step>=warmup.length;
+return(
+<div style={{padding:'20px 18px 100px',animation:'fadeIn 0.3s ease'}}>
+<div style={{marginBottom:16}}><Label>Before You Begin</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Warm-Up Protocol</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4}}>Tailored to today's primary lifts.</div></div>
+<div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:20}}><div style={{height:'100%',width:`${(step/warmup.length)*100}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
+<div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
+{warmup.map((w,i)=>(
+<div key={i} style={{background:i<step?C.bg3:i===step?C.bg2:C.bg1,border:`1px solid ${i===step?C.green+'55':i<step?C.border:C.border}`,borderRadius:12,padding:'14px 16px',opacity:i>step?0.5:1,transition:'all 0.3s'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+<div style={{flex:1}}>
+<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:i<step?C.green:i===step?C.t0:C.t2}}>{i<step?'✓':i===step?'▶':String(i+1).padStart(2,'0')}</span><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:i<step?C.t2:C.t0}}>{w.name}</div></div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green,marginBottom:4}}>{w.sets}</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{w.note}</div>
+</div>
+{i===step&&<button onClick={()=>setStep(s=>s+1)} style={{background:C.green,border:'none',borderRadius:10,padding:'10px 16px',cursor:'pointer',fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:13,color:C.bg0,marginLeft:12,flexShrink:0}}>Done ✓</button>}
+</div>
+</div>
+))}
+</div>
+{isDone?<div style={{animation:'slideUp 0.3s ease'}}><div style={{background:C.green+'14',border:`1px solid ${C.green}44`,borderRadius:12,padding:'14px 16px',marginBottom:14,textAlign:'center'}}><div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.green}}>✓ Warm-up complete</div></div><Btn onClick={onComplete}>Start Working Sets →</Btn></div>:
+<Btn onClick={()=>setPhase&&setPhase('active')||onComplete()} variant="ghost">Skip Warm-Up</Btn>}
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// MUSCLE HEATMAP
+// ═══════════════════════════════════════════════════
+function MuscleHeatmap({volumeData}){
+const gc=m=>{const t=MUSCLE_TARGETS[m]||1,d=volumeData[m]||0,p=(d/t)*100;if(p===0)return C.bg3;if(p<30)return C.red;if(p<60)return C.amber;if(p<90)return C.green+'99';return C.green;};
+const go=m=>Math.max(0.2,Math.min(1,(volumeData[m]||0)/(MUSCLE_TARGETS[m]||1)));
+return(
+<div>
+<div style={{display:'flex',gap:16,justifyContent:'center'}}>
+<div style={{flex:1}}>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',marginBottom:8,letterSpacing:'0.1em'}}>FRONT</div>
+<svg viewBox="0 0 100 200" style={{width:'100%',maxWidth:140,display:'block',margin:'0 auto'}}>
+<ellipse cx="50" cy="18" rx="14" ry="16" fill={C.bg3} stroke={C.border} strokeWidth="1"/>
+<rect x="43" y="32" width="14" height="10" rx="3" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<ellipse cx="50" cy="60" rx="22" ry="16" fill={gc('Chest')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Chest'))}/>
+<ellipse cx="24" cy="52" rx="10" ry="8" fill={gc('Shoulders')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Shoulders'))}/>
+<ellipse cx="76" cy="52" rx="10" ry="8" fill={gc('Shoulders')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Shoulders'))}/>
+<ellipse cx="18" cy="72" rx="7" ry="12" fill={gc('Biceps')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Biceps'))}/>
+<ellipse cx="82" cy="72" rx="7" ry="12" fill={gc('Biceps')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Biceps'))}/>
+<ellipse cx="16" cy="96" rx="5" ry="10" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<ellipse cx="84" cy="96" rx="5" ry="10" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<rect x="34" y="76" width="32" height="28" rx="6" fill={gc('Core')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Core'))}/>
+<ellipse cx="40" cy="140" rx="13" ry="22" fill={gc('Quads')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Quads'))}/>
+<ellipse cx="60" cy="140" rx="13" ry="22" fill={gc('Quads')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Quads'))}/>
+<ellipse cx="40" cy="178" rx="9" ry="14" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<ellipse cx="60" cy="178" rx="9" ry="14" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+</svg>
+</div>
+<div style={{flex:1}}>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',marginBottom:8,letterSpacing:'0.1em'}}>BACK</div>
+<svg viewBox="0 0 100 200" style={{width:'100%',maxWidth:140,display:'block',margin:'0 auto'}}>
+<ellipse cx="50" cy="18" rx="14" ry="16" fill={C.bg3} stroke={C.border} strokeWidth="1"/>
+<rect x="43" y="32" width="14" height="10" rx="3" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<ellipse cx="50" cy="52" rx="22" ry="12" fill={gc('Upper Back')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Upper Back'))}/>
+<ellipse cx="32" cy="70" rx="12" ry="18" fill={gc('Lats')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Lats'))}/>
+<ellipse cx="68" cy="70" rx="12" ry="18" fill={gc('Lats')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Lats'))}/>
+<ellipse cx="24" cy="50" rx="9" ry="7" fill={gc('Shoulders')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Shoulders'))}/>
+<ellipse cx="76" cy="50" rx="9" ry="7" fill={gc('Shoulders')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Shoulders'))}/>
+<ellipse cx="18" cy="70" rx="7" ry="12" fill={gc('Triceps')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Triceps'))}/>
+<ellipse cx="82" cy="70" rx="7" ry="12" fill={gc('Triceps')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Triceps'))}/>
+<rect x="36" y="88" width="28" height="18" rx="5" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<ellipse cx="40" cy="116" rx="14" ry="12" fill={C.bg2} stroke={C.border} strokeWidth="0.5" opacity={0.6}/>
+<ellipse cx="60" cy="116" rx="14" ry="12" fill={C.bg2} stroke={C.border} strokeWidth="0.5" opacity={0.6}/>
+<ellipse cx="40" cy="142" rx="13" ry="20" fill={gc('Hamstrings')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Hamstrings'))}/>
+<ellipse cx="60" cy="142" rx="13" ry="20" fill={gc('Hamstrings')} stroke={C.border} strokeWidth="0.5" opacity={Math.max(0.3,go('Hamstrings'))}/>
+<ellipse cx="40" cy="178" rx="9" ry="13" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+<ellipse cx="60" cy="178" rx="9" ry="13" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
+</svg>
+</div>
+</div>
+<div style={{display:'flex',gap:12,justifyContent:'center',marginTop:12,flexWrap:'wrap'}}>
+{[{c:C.bg3,l:'Not trained'},{c:C.red,l:'Behind'},{c:C.amber,l:'Partial'},{c:C.green,l:'On track'}].map(({c,l})=>(
+<div key={l} style={{display:'flex',alignItems:'center',gap:5}}>
+<div style={{width:10,height:10,borderRadius:2,background:c}}/>
+<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>{l}</span>
+</div>
+))}
+</div>
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// CONSISTENCY HEATMAP
+// ═══════════════════════════════════════════════════
+function ConsistencyHeatmap({sessions}){
+const weeks=16,days=7,now=new Date();
+const sessionDates=new Set(sessions.map(s=>s.completedAt?.split('T')[0]).filter(Boolean));
+const volumeByDate={};
+sessions.forEach(s=>{const d=s.completedAt?.split('T')[0];if(d)volumeByDate[d]=(volumeByDate[d]||0)+(s.totalVolume||0);});
+const cells=[];
+for(let w=weeks-1;w>=0;w–)for(let d=0;d<days;d++){
+const date=new Date(now);date.setDate(now.getDate()-(w*7+(days-1-d)));
+const ds=date.toISOString().split('T')[0];
+cells.push({ds,trained:sessionDates.has(ds),vol:volumeByDate[ds]||0,future:date>now});
+}
+const maxVol=Math.max(...Object.values(volumeByDate),1);
+const streak=(()=>{let s=0;const sorted=Array.from(sessionDates).sort().reverse();for(let i=0;i<sorted.length;i++){const d=new Date(sorted[i]),e=new Date(now);e.setDate(now.getDate()-i);if(d.toDateString()===e.toDateString())s++;else break;}return s;})();
+return(
+<div>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
+<Label>16-Week Training Streak</Label>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>{streak} day streak 🔥</div>
+</div>
+<div style={{display:'flex',gap:4}}>
+<div style={{display:'flex',flexDirection:'column',gap:3,paddingTop:2}}>
+{['M','T','W','T','F','S','S'].map((l,i)=><div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:8,color:C.t2,height:10,display:'flex',alignItems:'center'}}>{l}</div>)}
+</div>
+<div style={{display:'grid',gridTemplateColumns:`repeat(${weeks},1fr)`,gridTemplateRows:`repeat(${days},1fr)`,gap:3,flex:1}}>
+{cells.map((cell,i)=><div key={i} title={`${cell.ds}${cell.trained?` · ${Math.round(cell.vol/1000)}k kg`:''}`} style={{aspectRatio:'1',borderRadius:2,background:cell.future?'transparent':cell.trained?`rgba(0,240,160,${Math.max(0.3,cell.vol/maxVol)})`:C.bg3,border:`1px solid ${cell.future?'transparent':C.border}`}}/>)}
+</div>
+</div>
+<div style={{display:'flex',justifyContent:'space-between',marginTop:8}}>
+<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>{sessions.length} sessions total</span>
+<div style={{display:'flex',alignItems:'center',gap:4}}>
+<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>less</span>
+{[0.15,0.35,0.55,0.75,1].map(o=><div key={o} style={{width:10,height:10,borderRadius:2,background:`rgba(0,240,160,${o})`}}/>)}
+<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>more</span>
+</div>
+</div>
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// SHARE SESSION CARD
+// ═══════════════════════════════════════════════════
+function ShareSession({session,onClose}){
+const canvasRef=useRef(null);
+
+useEffect(()=>{
+const canvas=canvasRef.current;if(!canvas)return;
+const ctx=canvas.getContext('2d');
+canvas.width=600;canvas.height=400;
+// Background
+ctx.fillStyle='#050709';ctx.fillRect(0,0,600,400);
+// Green accent bar
+ctx.fillStyle='#00f0a0';ctx.fillRect(0,0,4,400);
+// Title
+ctx.fillStyle='#00f0a0';ctx.font='bold 14px monospace';ctx.fillText('TRAINING SESSION',30,40);
+ctx.fillStyle='#edf2f7';ctx.font='bold 32px sans-serif';ctx.fillText(session.sessionLabel||'Session',30,80);
+// Stats
+const stats=[['SETS',session.totalSets],['VOLUME',`${Math.round(session.totalVolume/1000)}k kg`],['DURATION',`${session.durationMin}m`],['RECOVERY',`${session.whoopRecovery}/100`]];
+stats.forEach(([l,v],i)=>{
+const x=30+i*140;
+ctx.fillStyle='#3a5566';ctx.font='10px monospace';ctx.fillText(l,x,140);
+ctx.fillStyle='#00f0a0';ctx.font='bold 24px monospace';ctx.fillText(v,x,170);
+});
+// Exercises
+ctx.fillStyle='#3a5566';ctx.font='10px monospace';ctx.fillText('EXERCISES',30,220);
+session.exercises?.slice(0,5).forEach((ex,i)=>{
+ctx.fillStyle='#7a9aaa';ctx.font='13px sans-serif';
+ctx.fillText(`${ex.name}`,30,250+i*30);
+if(ex.sets?.[0]){ctx.fillStyle='#00f0a0';ctx.font='bold 13px monospace';ctx.fillText(`${ex.sets[0].weight}kg`,450,250+i*30);}
+});
+// Date
+ctx.fillStyle='#3a5566';ctx.font='11px monospace';ctx.fillText(new Date(session.completedAt).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),30,380);
+},[session]);
+
+const share=async()=>{
+const canvas=canvasRef.current;if(!canvas)return;
+canvas.toBlob(async blob=>{
+if(navigator.share&&blob){
+try{await navigator.share({files:[new File([blob],'session.png',{type:'image/png'})],title:'Training Session'});}
+catch{const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='session.png';a.click();}
+}else{
+const url=canvas.toDataURL();const a=document.createElement('a');a.href=url;a.download='session.png';a.click();
+}
+},'image/png');
+};
+
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',padding:'24px 20px 32px',animation:'slideUpFull 0.3s cubic-bezier(.32,.72,0,1)'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
+<div><Label>Export</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>Share Session</div></div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer'}}>×</button>
+</div>
+<canvas ref={canvasRef} style={{width:'100%',borderRadius:12,marginBottom:16,border:`1px solid ${C.border}`}}/>
+<div style={{display:'flex',gap:10}}>
+<Btn onClick={onClose} variant="ghost" small>Cancel</Btn>
+<Btn onClick={share} small>Share / Download</Btn>
+</div>
+</div>
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// BASELINE MODAL
+// ═══════════════════════════════════════════════════
+function BaselineModal({onClose}){
+const [vals,setVals]=useState({});
+const [saving,setSaving]=useState(false);
+const [saved,setSaved]=useState(false);
+useEffect(()=>{const v={};Object.keys(EX).forEach(id=>{const h=DB.getEx(id);v[id]={weight:h.lastWeight||EX[id].def||'',reps:h.lastReps||EX[id].reps||''};});setVals(v);},[]);
+const update=(id,field,val)=>setVals(prev=>({...prev,[id]:{...prev[id],[field]:val}}));
+const saveAll=()=>{setSaving(true);Object.entries(vals).forEach(([id,{weight,reps}])=>{if(!weight||!reps)return;const existing=DB.getEx(id);const w=parseFloat(weight),r=parseInt(reps);const e1=Engine.e1rm(w,r);DB.saveEx(id,{...existing,id,lastWeight:w,lastReps:r,lastRPE:existing.lastRPE||8,bestWeight:Math.max(w,existing.bestWeight||0),bestE1RM:Math.max(e1,existing.bestE1RM||0),e1rmHistory:existing.e1rmHistory?.length?existing.e1rmHistory:[{value:e1,date:new Date().toISOString()}],sessionCount:existing.sessionCount||0});});setSaving(false);setSaved(true);setTimeout(()=>onClose(),800);};
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+<div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',flexShrink:0}}>
+<div><Label>Setup</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Strength Baseline</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55}}>Log current bests to seed the progressive overload engine.</div></div>
 <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',lineHeight:1,padding:4}}>×</button>
 </div>
 <div style={{overflowY:'auto',padding:'16px 20px 24px',flex:1}}>
@@ -281,18 +795,12 @@ const e1=v.weight&&v.reps?Engine.e1rm(parseFloat(v.weight),parseInt(v.reps)):nul
 return(
 <div key={id} style={{background:C.bg2,borderRadius:12,padding:'12px 14px'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
-<div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}</div>
-</div>
+<div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}</div></div>
 {e1&&<div style={{textAlign:'right'}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>e1RM</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:C.green}}>{e1}kg</div></div>}
 </div>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-{[{l:'Best Weight (kg)',k:'weight',ph:ex.def},{l:'Reps performed',k:'reps',ph:ex.reps}].map(({l,k,ph})=>(
-<div key={k}>
-<Label>{l}</Label>
-<input type="number" value={v[k]} onChange={e=>update(id,k,e.target.value)} placeholder={ph} style={{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/>
-</div>
+{[{l:'Weight (kg)',k:'weight',ph:ex.def},{l:'Reps done',k:'reps',ph:ex.reps}].map(({l,k,ph})=>(
+<div key={k}><Label>{l}</Label><input type="number" value={v[k]} onChange={e=>update(id,k,e.target.value)} placeholder={ph} style={{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>
 ))}
 </div>
 </div>
@@ -302,54 +810,40 @@ return(
 </div>
 ))}
 </div>
-<div style={{padding:'0 20px 24px',flexShrink:0}}>
-<Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Baseline Saved!':'Save Baseline & Seed Engine'}</Btn>
-</div>
+<div style={{padding:'0 20px 24px',flexShrink:0}}><Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn></div>
 </div>
 </div>
 );
 }
 
 // ═══════════════════════════════════════════════════
-// EXERCISE SWAPPER COMPONENT
+// EXERCISE SWAPPER
 // ═══════════════════════════════════════════════════
 function ExerciseSwapper({exerciseId,onSwap,histories={}}){
 const [open,setOpen]=useState(false);
 const alts=(ALT[exerciseId]||[]).filter(id=>EX[id]);
 if(!alts.length)return null;
-
 return(
 <div style={{position:'relative'}}>
-<button onClick={e=>{e.stopPropagation();setOpen(o=>!o);}} style={{background:open?C.amber+'20':'transparent',border:`1px solid ${open?C.amber+'55':C.border}`,borderRadius:7,padding:'5px 10px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:open?C.amber:C.t2,display:'flex',alignItems:'center',gap:5}}>
-⇄ swap{alts.length>0&&<span style={{color:C.t2}}> {alts.length}</span>}
-</button>
-{open&&(
-<div style={{position:'absolute',top:'100%',right:0,zIndex:50,background:C.bg1,border:`1px solid ${C.border}`,borderRadius:12,padding:8,width:260,marginTop:6,boxShadow:`0 8px 32px #00000066`,animation:'slideUp 0.2s ease'}}>
+<button onClick={e=>{e.stopPropagation();setOpen(o=>!o);}} style={{background:open?C.amber+'20':'transparent',border:`1px solid ${open?C.amber+'55':C.border}`,borderRadius:7,padding:'5px 10px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:open?C.amber:C.t2}}>⇄ swap {alts.length}</button>
+{open&&<div style={{position:'absolute',top:'100%',right:0,zIndex:50,background:C.bg1,border:`1px solid ${C.border}`,borderRadius:12,padding:8,width:260,marginTop:6,boxShadow:'0 8px 32px #00000066',animation:'slideUp 0.2s ease'}}>
 <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,padding:'4px 8px 8px',letterSpacing:'0.12em',borderBottom:`1px solid ${C.border}`,marginBottom:6}}>ALTERNATIVES</div>
-{alts.map(id=>{
-const ex=EX[id],h=histories[id]||{};
-const sug=Engine.suggestWeight(h,ex.cat);
-return(
+{alts.map(id=>{const ex=EX[id],h=histories[id]||{};const sug=Engine.suggestWeight(h,ex.cat);return(
 <button key={id} onClick={()=>{onSwap(id);setOpen(false);}} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'8px 10px',borderRadius:8,textAlign:'left',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-<div style={{flex:1}}>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')} · {ex.eq.join(', ')}</div>
-</div>
+<div style={{flex:1}}><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}{ex.superset?` · superset with ${EX[ex.superset]?.name}`:''}</div></div>
 {(sug||h.lastWeight)&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.green,marginLeft:8,flexShrink:0}}>{sug||h.lastWeight}kg</div>}
 </button>
-);
-})}
-</div>
-)}
+);})}
+</div>}
 </div>
 );
 }
 
 // ═══════════════════════════════════════════════════
-// REST TIMER
+// REST TIMER (with between-set coaching)
 // ═══════════════════════════════════════════════════
-function RestTimer({totalSeconds,exerciseName,note,noteColor,onDone,onSkip}){
-const[rem,setRem]=useState(totalSeconds);
+function RestTimer({totalSeconds,exerciseName,progressionNote,coachNote,onDone,onSkip}){
+const [rem,setRem]=useState(totalSeconds);
 const circ=2*Math.PI*54,col=rem>totalSeconds*.5?C.green:rem>20?C.amber:C.red;
 useEffect(()=>{if(rem<=0){onDone();return;}const t=setTimeout(()=>setRem(r=>r-1),1000);return()=>clearTimeout(t);},[rem,onDone]);
 return(
@@ -365,7 +859,10 @@ return(
 <Label color={C.t2}>REST</Label>
 </div>
 </div>
-{note&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:noteColor||C.green,textAlign:'center',marginBottom:16,padding:'8px 14px',background:(noteColor||C.green)+'14',border:`1px solid ${(noteColor||C.green)}33`,borderRadius:8}}>{note}</div>}
+{/* Between-set coach note */}
+{coachNote&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:coachNote.color,textAlign:'center',marginBottom:10,padding:'10px 14px',background:coachNote.color+'14',border:`1px solid ${coachNote.color}33`,borderRadius:8,width:'100%'}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:coachNote.color,display:'block',marginBottom:4,letterSpacing:'0.1em'}}>COACH</span>{coachNote.text}</div>}
+{/* Progression note */}
+{progressionNote&&!coachNote&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:progressionNote.color,textAlign:'center',marginBottom:12,padding:'8px 14px',background:progressionNote.color+'14',border:`1px solid ${progressionNote.color}33`,borderRadius:8,width:'100%'}}>{progressionNote.text}</div>}
 <div style={{display:'flex',gap:10,width:'100%'}}>
 <Btn onClick={()=>setRem(r=>r+30)} variant="ghost" small>+30s</Btn>
 <Btn onClick={onSkip} variant="amber" small>Skip Rest →</Btn>
@@ -377,14 +874,14 @@ return(
 // ═══════════════════════════════════════════════════
 // SET LOGGER
 // ═══════════════════════════════════════════════════
-function SetLogger({exercise,history,setNum,totalSets,onLog}){
+function SetLogger({exercise,history,setNum,totalSets,onLog,onShowRPE,onShowTechnique}){
 const sug=Engine.suggestWeight(history,exercise.cat);
-const[weight,setWeight]=useState(sug||history?.lastWeight||exercise.def||'');
-const[reps,setReps]=useState(history?.lastReps||exercise.reps||'');
-const[rpe,setRpe]=useState('');
-const[listening,setListening]=useState(false);
-const[parsing,setParsing]=useState(false);
-const[voiceText,setVoiceText]=useState('');
+const [weight,setWeight]=useState(sug||history?.lastWeight||exercise.def||'');
+const [reps,setReps]=useState(history?.lastReps||exercise.reps||'');
+const [rpe,setRpe]=useState('');
+const [listening,setListening]=useState(false);
+const [parsing,setParsing]=useState(false);
+const [voiceText,setVoiceText]=useState('');
 
 const handleVoice=useCallback(async()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -394,7 +891,7 @@ r.onstart=()=>setListening(true);r.onend=()=>setListening(false);
 r.onresult=async e=>{
 const text=e.results[0][0].transcript;setVoiceText(text);setParsing(true);
 try{
-const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':import.meta.env.VITE_ANTHROPIC_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
 const d=await res.json();const p=JSON.parse(d.content[0].text.replace(/`json|`/g,'').trim());
 if(p.weight_kg)setWeight(p.weight_kg);if(p.reps)setReps(p.reps);if(p.rpe)setRpe(p.rpe);
 }catch{}finally{setParsing(false);}
@@ -403,14 +900,21 @@ if(p.weight_kg)setWeight(p.weight_kg);if(p.reps)setReps(p.reps);if(p.rpe)setRpe(
 
 const note=rpe?Engine.progressNote(rpe):null;
 const delta=sug&&history?.lastWeight?(sug-history.lastWeight).toFixed(2):null;
+const supersetPair=exercise.superset?EX[exercise.superset]:null;
 const inp={background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'13px 8px',fontFamily:"'DM Mono',monospace",fontSize:20,fontWeight:500,color:C.t0,width:'100%',textAlign:'center',outline:'none'};
+
 return(
 <div style={{padding:'0 18px 20px',animation:'slideUp 0.2s ease'}}>
+{supersetPair&&<div style={{background:C.purple+'14',border:`1px solid ${C.purple}33`,borderRadius:10,padding:'8px 12px',marginBottom:12}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.1em',marginBottom:3}}>SUPERSET PAIR</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1}}>Follow with <span style={{color:C.purple}}>{supersetPair.name}</span> — 45s between, no extra rest</div></div>}
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
 <Label>Set {setNum} of {totalSets}</Label>
-<button onClick={handleVoice} style={{background:listening?C.red+'20':C.green+'18',border:`1px solid ${listening?C.red+'55':C.green+'44'}`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:listening?C.red:C.green,animation:listening?'pulse 1s infinite':'none'}}>
-{parsing?'⟳ parsing...':listening?'◉ listening...':'🎙 voice'}
+<div style={{display:'flex',gap:6}}>
+<button onClick={onShowTechnique} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.blue}}>📋</button>
+<button onClick={onShowRPE} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>RPE?</button>
+<button onClick={handleVoice} style={{background:listening?C.red+'20':C.green+'18',border:`1px solid ${listening?C.red+'55':C.green+'44'}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:listening?C.red:C.green,animation:listening?'pulse 1s infinite':'none'}}>
+{parsing?'⟳':listening?'◉':'🎙'}
 </button>
+</div>
 </div>
 {voiceText&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:10,padding:'6px 10px',background:C.bg2,borderRadius:6}}>"{voiceText}"</div>}
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:12}}>
@@ -418,7 +922,7 @@ return(
 <div key={label}><Label>{label}</Label><input type="number" value={val} onChange={e=>set(e.target.value)} style={inp} placeholder="—"/><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3,textAlign:'center'}}>{sub}</div></div>
 ))}
 </div>
-{delta&&parseFloat(delta)!==0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:parseFloat(delta)>0?C.green:C.amber,textAlign:'center',marginBottom:10}}>{parseFloat(delta)>0?'↑':'↓'} {Math.abs(parseFloat(delta))}kg from last session (RPE {history?.lastRPE} → adjusted)</div>}
+{delta&&parseFloat(delta)!==0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:parseFloat(delta)>0?C.green:C.amber,textAlign:'center',marginBottom:10}}>{parseFloat(delta)>0?'↑':'↓'} {Math.abs(parseFloat(delta))}kg from last session</div>}
 {note&&<div style={{background:note.color+'14',border:`1px solid ${note.color}33`,borderRadius:8,padding:'8px 12px',marginBottom:12}}><div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:note.color}}>{note.text}</div></div>}
 <Btn onClick={()=>{if(!weight||!reps)return;onLog({weight:parseFloat(weight),reps:parseInt(reps),rpe:parseInt(rpe)||exercise.rpe});}}>Log Set ✓</Btn>
 </div>
@@ -426,107 +930,168 @@ return(
 }
 
 // ═══════════════════════════════════════════════════
+// BOTTOM NAV
+// ═══════════════════════════════════════════════════
+function BottomNav({screen,setScreen}){
+const tabs=[{id:'dashboard',icon:'◈',label:'Today'},{id:'workout',icon:'⬡',label:'Train'},{id:'goals',icon:'◎',label:'Goals'},{id:'analytics',icon:'⌬',label:'Data'},{id:'coach',icon:'⚡',label:'Coach'}];
+return<nav style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:430,margin:'0 auto',height:68,background:C.bg1+'f0',borderTop:`1px solid ${C.border}`,display:'flex',alignItems:'center',justifyContent:'space-around',zIndex:100,backdropFilter:'blur(24px)'}}>
+{tabs.map(t=><button key={t.id} onClick={()=>setScreen(t.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,padding:'8px 14px'}}>
+<span style={{fontSize:18,color:screen===t.id?C.green:C.t2,transition:'color 0.2s'}}>{t.icon}</span>
+<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,letterSpacing:'0.1em',color:screen===t.id?C.green:C.t2,textTransform:'uppercase'}}>{t.label}</span>
+</button>)}
+
+  </nav>;
+}
+
+// ═══════════════════════════════════════════════════
 // DASHBOARD
 // ═══════════════════════════════════════════════════
-function DashboardScreen({setScreen, whoop, needsAuth}){
-const[sessions,setSessions]=useState([]);
-const[vol,setVol]=useState(null);
-const[loading,setLoading]=useState(true);
-const[showBaseline,setShowBaseline]=useState(false);
+function DashboardScreen({setScreen,whoop,needsAuth}){
+const [sessions,setSessions]=useState([]);
+const [vol,setVol]=useState(null);
+const [loading,setLoading]=useState(true);
+const [showBaseline,setShowBaseline]=useState(false);
+const [showWeeklyReview,setShowWeeklyReview]=useState(false);
+const [injuryFlags,setInjuryFlags]=useState([]);
+const [patterns,setPatterns]=useState([]);
+const [loadingPatterns,setLoadingPatterns]=useState(false);
 const t=tier(whoop.recovery);
-const whoopAuthUrl='https://api.prod.whoop.com/oauth/oauth2/auth?'+new URLSearchParams({client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,redirect_uri:window.location.origin+'/callback',response_type:'code',scope:'read:recovery read:sleep read:body_measurement'}).toString();
+const tomorrow=Engine.predictTomorrow(whoop);
 
-useEffect(()=>{const s=DB.getSessions(30);setSessions(s);setVol(weekVol(s));setLoading(false);},[]);
+useEffect(()=>{
+const s=DB.getSessions(30);setSessions(s);setVol(weekVol(s));setInjuryFlags(Engine.injuryFlags(s));
+const cached=DB.getPatternInsights();
+if(cached.length>0){setPatterns(cached);}
+else if(s.length>=5){
+setLoadingPatterns(true);
+Engine.analysePatterns(s,API_KEY).then(p=>{if(p.length>0){setPatterns(p);DB.savePatternInsights(p);}setLoadingPatterns(false);});
+}
+setLoading(false);
+},[]);
 
 const debt=vol?Object.entries(MUSCLE_TARGETS).map(([m,target])=>({m,target,done:vol[m]||0,debt:target-(vol[m]||0),pct:Math.min(100,Math.round(((vol[m]||0)/target)*100))})).sort((a,b)=>b.debt-a.debt):[];
 const topNeeds=debt.filter(d=>d.debt>0).slice(0,3).map(d=>d.m).join(', ');
+const isWeekend=new Date().getDay()===0||new Date().getDay()===6;
 
 return(
 <div style={{animation:'fadeIn 0.3s ease'}}>
 {showBaseline&&<BaselineModal onClose={()=>setShowBaseline(false)}/>}
-<div style={{padding:'24px 20px 10px',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-<div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,letterSpacing:'0.14em',color:C.t2}}>{new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}).toUpperCase()}</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginTop:4}}>Today</div>
-</div>
-<div style={{display:'flex',gap:8,alignItems:'center'}}>
-<button onClick={()=>setShowBaseline(true)} style={{background:C.purple+'18',border:`1px solid ${C.purple}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.purple}}>⊕ Baseline</button>
-<Pill color={t.color}>{t.label}</Pill>
-</div>
-</div>
+{showWeeklyReview&&<WeeklyReview onClose={()=>setShowWeeklyReview(false)}/>}
+
+  <div style={{padding:'24px 20px 10px',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+    <div>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,letterSpacing:'0.14em',color:C.t2}}>{new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}).toUpperCase()}</div>
+      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginTop:4}}>Today</div>
+    </div>
+    <div style={{display:'flex',gap:8,alignItems:'center'}}>
+      {isWeekend&&<button onClick={()=>setShowWeeklyReview(true)} style={{background:C.blue+'18',border:`1px solid ${C.blue}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.blue}}>📊 Review</button>}
+      <button onClick={()=>setShowBaseline(true)} style={{background:C.purple+'18',border:`1px solid ${C.purple}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.purple}}>⊕ Baseline</button>
+      <Pill color={t.color}>{t.label}</Pill>
+    </div>
+  </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<button onClick={()=>window.open(whoopAuthUrl,'whoop_auth','width=500,height=700,left=200,top=100')} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</button>}
+    {needsAuth&&<button onClick={()=>window.open('https://api.prod.whoop.com/oauth/oauth2/auth?'+new URLSearchParams({client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,redirect_uri:window.location.origin+'/callback',response_type:'code',scope:'read:recovery read:sleep read:body_measurement'}).toString(),'whoop_auth','width=500,height=700,left=200,top=100')} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer',boxShadow:`0 0 24px ${C.green}44`}}>Connect WHOOP →</button>}
+
+    {/* WHOOP Card */}
     <Card glow={t.color}>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
-        <div>
-          <Label>WHOOP Recovery</Label>
+        <div><Label>WHOOP Recovery</Label>
           <div style={{display:'flex',alignItems:'baseline',gap:4,marginTop:6}}>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:40,fontWeight:500,color:t.color,lineHeight:1}}>{whoop.recovery}</span>
             <span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:C.t2}}>/100</span>
           </div>
         </div>
-        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,maxWidth:150,textAlign:'right',lineHeight:1.55}}>{t.msg}</div>
+        <div style={{textAlign:'right'}}>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,maxWidth:150,lineHeight:1.55,marginBottom:6}}>{t.msg}</div>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>Tomorrow: <span style={{color:tomorrow.color}}>{tomorrow.label} ({tomorrow.score})</span></div>
+        </div>
       </div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
         {[{l:'HRV',v:whoop.hrv,u:'ms',c:C.green},{l:'RHR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Sleep',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
-          <div key={l} style={{background:C.bg2,borderRadius:10,padding:'10px 6px',textAlign:'center'}}>
-            <Label>{l}</Label>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:16,fontWeight:500,color:c,marginTop:4}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>
-          </div>
+          <div key={l} style={{background:C.bg2,borderRadius:10,padding:'10px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,fontWeight:500,color:c,marginTop:4}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div></div>
         ))}
       </div>
     </Card>
 
+    {/* Injury flags */}
+    {injuryFlags.map(f=>(
+      <Card key={f.exerciseId} glow={C.amber} style={{padding:'12px 16px'}}>
+        <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
+          <span style={{fontSize:18,flexShrink:0}}>⚠️</span>
+          <div><Label color={C.amber}>Injury Risk Flag</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{f.message}</div></div>
+        </div>
+      </Card>
+    ))}
+
+    {/* Recommendation */}
     <Card>
       <Label>Recommended Today</Label>
       <div style={{fontFamily:"'Outfit',sans-serif",fontSize:17,fontWeight:700,color:C.t0,margin:'8px 0 6px'}}>{loading?'—':topNeeds||'All targets on track'}</div>
       <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>
-        {loading?'Loading history...':sessions.length===0?'No sessions yet. Tap ⊕ Baseline to seed your starting weights, then generate your first session.':'Volume debt from stored training history. Session will target highest-debt muscles.'}
+        {loading?'Loading...':sessions.length===0?'No sessions yet. Tap ⊕ Baseline to seed your starting weights.':'Volume debt from stored training history. Session will target highest-debt muscles.'}
       </div>
-      <Btn onClick={()=>setScreen('workout')}>{sessions.length===0?'Start First Session →':'Generate Today\'s Session →'}</Btn>
+      <Btn onClick={()=>setScreen('workout')}>{sessions.length===0?'Start First Session →':'Generate Session →'}</Btn>
     </Card>
 
-    {sessions.length===0&&(
-      <Card glow={C.purple}>
-        <Label color={C.purple}>Recommended First Step</Label>
-        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,margin:'8px 0 6px'}}>Set Your Strength Baseline</div>
-        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>Log your current lifts so the app knows your starting strength. This seeds the progressive overload engine and ensures accurate weight suggestions from session one.</div>
-        <Btn onClick={()=>setShowBaseline(true)} variant="blue">Open Strength Baseline →</Btn>
-      </Card>
-    )}
-
-    {loading?<Card style={{display:'flex',justifyContent:'center',padding:32}}><Spinner/></Card>:(
+    {/* Pattern insights */}
+    {(patterns.length>0||loadingPatterns)&&(
       <Card>
-        <div style={{display:'flex',justifyContent:'space-between',marginBottom:14}}><Label>Weekly Volume</Label><Label color={C.t2}>done / target sets</Label></div>
-        {debt.map(({m,done,target,pct,debt:d})=>(
-          <div key={m} style={{marginBottom:10}}>
-            <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}>
-              <span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:pct<25?C.red:pct<60?C.amber:C.green}}>{m}</span>
-              <span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{done}/{target}{d>0&&<span style={{color:C.amber}}> −{d}</span>}</span>
-            </div>
-            <div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:pct<25?C.red:pct<60?C.amber:C.green,borderRadius:2,transition:'width 0.7s ease'}}/></div>
-          </div>
-        ))}
-      </Card>
-    )}
-
-    {sessions.length>0&&(
-      <Card>
-        <Label>Recent Sessions</Label>
-        <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:10}}>
-          {sessions.slice(0,4).map((s,i)=>(
-            <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'9px 12px',background:C.bg2,borderRadius:10}}>
-              <div>
-                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{s.sessionLabel}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{fmtDate(s.completedAt)} · {s.totalSets} sets · {Math.round(s.totalVolume/1000)}k kg</div>
+        <Label color={C.blue}>Pattern Analysis</Label>
+        {loadingPatterns?<div style={{display:'flex',gap:10,alignItems:'center',marginTop:12}}><Spinner size={20}/><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>Analysing your training patterns...</div></div>:(
+          <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
+            {patterns.map((p,i)=>(
+              <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',background:C.bg2,borderRadius:10}}>
+                <span style={{fontSize:16,flexShrink:0}}>{p.icon||'💡'}</span>
+                <div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0,marginBottom:3}}>{p.title}</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{p.detail}</div></div>
               </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    )}
+
+    {/* Volume status */}
+    {!loading&&<Card>
+      <div style={{display:'flex',justifyContent:'space-between',marginBottom:14}}><Label>Weekly Volume</Label><Label color={C.t2}>done / target</Label></div>
+      {debt.map(({m,done,target,pct,debt:d})=>(
+        <div key={m} style={{marginBottom:10}}>
+          <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:pct<25?C.red:pct<60?C.amber:C.green}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{done}/{target}{d>0&&<span style={{color:C.amber}}> −{d}</span>}</span></div>
+          <div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:pct<25?C.red:pct<60?C.amber:C.green,borderRadius:2,transition:'width 0.7s ease'}}/></div>
+        </div>
+      ))}
+    </Card>}
+
+    {/* Recent sessions */}
+    {sessions.length>0&&<Card>
+      <Label>Recent Sessions</Label>
+      <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:10}}>
+        {sessions.slice(0,4).map((s,i)=>(
+          <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'9px 12px',background:C.bg2,borderRadius:10}}>
+            <div>
+              <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{s.sessionLabel}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{fmtDate(s.completedAt)} · {s.totalSets} sets{s.feelLabel?` · ${s.feelLabel}`:''}</div>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:8}}>
+              {s.rating&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.amber}}>{'⭐'.repeat(s.rating)}</div>}
               <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{s.durationMin}m</div>
             </div>
-          ))}
+          </div>
+        ))}
+      </div>
+    </Card>}
+
+    {/* Weekly review prompt on weekends */}
+    {isWeekend&&sessions.length>=3&&<Card glow={C.blue}>
+      <div style={{display:'flex',gap:12,alignItems:'center'}}>
+        <span style={{fontSize:28}}>📊</span>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:4}}>Weekly Review Ready</div>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.55}}>AI-generated summary of your week — what worked, what to focus on, goal progress.</div>
         </div>
-      </Card>
-    )}
+      </div>
+      <Btn onClick={()=>setShowWeeklyReview(true)} variant="blue" style={{marginTop:12}}>View This Week's Review →</Btn>
+    </Card>}
   </div>
 </div>
 
@@ -537,56 +1102,66 @@ return(
 // WORKOUT SCREEN
 // ═══════════════════════════════════════════════════
 function WorkoutScreen({whoop}){
-const[phase,setPhase]=useState('idle');
-const[session,setSession]=useState(null);
-const[exIdx,setExIdx]=useState(0);
-const[setIdx,setSetIdx]=useState(0);
-const[loggedSets,setLoggedSets]=useState({});
-const[hist,setHist]=useState({});
-const[restSecs,setRestSecs]=useState(120);
-const[restNote,setRestNote]=useState(null);
+const [phase,setPhase]=useState('idle');
+const [session,setSession]=useState(null);
+const [exIdx,setExIdx]=useState(0);
+const [setIdx,setSetIdx]=useState(0);
+const [loggedSets,setLoggedSets]=useState({});
+const [hist,setHist]=useState({});
+const [restSecs,setRestSecs]=useState(120);
+const [progressionNote,setProgressionNote]=useState(null);
+const [betweenSetNote,setBetweenSetNote]=useState(null);
+const [pr,setPR]=useState(null);
+const [showRPE,setShowRPE]=useState(false);
+const [showTechnique,setShowTechnique]=useState(false);
+const [showShare,setShowShare]=useState(false);
+const [sessionRecord,setSessionRecord]=useState(null);
+const [showRating,setShowRating]=useState(false);
 const startRef=useRef(null);
 const t=tier(whoop.recovery);
 
-const swapExercise=(atIdx,newId)=>{
-setSession(prev=>{
-const exs=[...prev.exercises];
-const newEx={...EX[newId],id:newId,suggestedWeight:Engine.suggestWeight(hist[newId]||{},EX[newId].cat)||EX[newId].def,coachNote:null};
-exs[atIdx]=newEx;
-return{...prev,exercises:exs};
-});
-};
+const swapEx=(atIdx,newId)=>setSession(prev=>{const exs=[...prev.exercises];exs[atIdx]={...EX[newId],id:newId,targetSets:exs[atIdx].targetSets,targetReps:exs[atIdx].targetReps,targetRPE:exs[atIdx].targetRPE,suggestedWeight:Engine.suggestWeight(hist[newId]||{},EX[newId].cat)||EX[newId].def};return{...prev,exercises:exs};});
 
 const generate=async()=>{
 setPhase('generating');
 try{
-const prevSess=DB.getSessions(14);
-const wv=weekVol(prevSess);
+const prevSess=DB.getSessions(14);const wv=weekVol(prevSess);
 const volCtx=Object.entries(wv).map(([m,done])=>`${m}: ${done}/${MUSCLE_TARGETS[m]}`).join(', ');
-const ids=Object.keys(EX).filter(id=>EX[id].cat==='compound');
-const histories={};
-Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-const exCtx=ids.map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat);return`${id}: last=${h.lastWeight||EX[id].def}kg rpe=${h.lastRPE||'?'} → suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
+const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
+const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat);return`${id}: last=${h.lastWeight||EX[id].def}kg rpe=${h.lastRPE||'?'} suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
 
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':import.meta.env.VITE_ANTHROPIC_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`You are an elite S&C coach. Generate a personalised workout.
+  // Load active goals dynamically
+  const activeGoals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
+  const goalCtx=activeGoals.map(g=>{
+    const h=g.exerciseId?histories[g.exerciseId]:{};
+    const chain=g.exerciseId?GOAL_EXERCISE_CHAINS[g.exerciseId]:null;
+    return `P${g.priority} ${g.emoji} "${g.title}" → exercise:${g.exerciseId||'n/a'} target:${g.targetValue}${g.unit} current:${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not logged'}${g.gated?` [GATED: ${g.gateLabel}]`:''} accessories:[${chain?.accessories?.slice(0,4).join(',')||''}]`;
+  }).join('\n');
+  const primaryGoalExIds=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId);
 
-ATHLETE: Advanced, body recomposition, 84kg ~20% BF
-GOALS: 100kg Bench Press (priority 1), Single-Arm Pull-Up (gate: need +40kg weighted pullup)
-WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate personalised workout session.
+
+ATHLETE: Advanced, recomp, 84kg ~20% BF
+WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h
 WEEKLY VOLUME (done/target): ${volCtx}
 EXERCISE HISTORY: ${exCtx}
 EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
 
+ACTIVE GOALS (drive exercise selection):
+${goalCtx}
+
 RULES:
 
+- MUST include primary exercises for all Priority 1 goals: ${primaryGoalExIds.join(', ')||'see goals above'}
+- Include accessories from each goal's accessory chain to build toward the goal
 - Prioritise muscles furthest behind weekly volume target
-- Include bench_press or weighted_pullup to serve active goals
-- ${t.label==='RED'?'DELOAD: 70% weights, −1 set each':'FULL: use suggested weights and sets'}
-- 5-7 exercises, compounds first
+- ${t.label==='RED'?'DELOAD: use 70% of suggested weights, remove 1 set per exercise':'FULL intensity: use all suggested weights'}
+- 5-7 exercises total, compounds first, accessories after
+- Where possible pair antagonist accessories as supersets: tricep_pushdown+cable_curl, face_pull+lateral_raise
 - IDs MUST be from: ${Object.keys(EX).join(', ')}
 
-Return ONLY JSON:
-{"sessionLabel":"Push|Pull|Legs|Upper|Lower|Full Body","summary":"one sentence","exercises":[{"id":"exact_id","targetSets":4,"targetReps":5,"suggestedWeight":82.5,"targetRPE":8,"coachNote":"one cue"}]}`}]})});
+Return ONLY JSON (no markdown):
+{"sessionLabel":"Push|Pull|Legs|Upper|Lower|Full Body","summary":"one sentence describing this session's goal focus","exercises":[{"id":"exact_id","targetSets":4,"targetReps":5,"suggestedWeight":82.5,"targetRPE":8,"coachNote":"one specific cue","goalTag":"goal title or null"}]}`}]})});
 
   const data=await res.json();
   const raw=data.content.find(b=>b.type==='text')?.text||'{}';
@@ -595,9 +1170,11 @@ Return ONLY JSON:
   setHist(histories);setSession(enriched);startRef.current=Date.now();setPhase('overview');
 }catch(err){
   console.error(err);
-  const fallbackIds=['bench_press','squat','weighted_pullup','ohp','face_pull','tricep_pushdown'];
+  const activeGoals=DB.getGoals().filter(g=>g.status!=='paused');
+  const p1Ex=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId).filter(id=>EX[id]);
+  const fallbackIds=[...(p1Ex.length?p1Ex:['bench_press']),'squat','ohp','face_pull','tricep_pushdown'].slice(0,6);
   const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-  const fb={sessionLabel:'Push + Legs',summary:'Bench press (100kg goal) + Squats. Full intensity — green recovery.',exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat)||EX[id].def}))};
+  const fb={sessionLabel:'Session',summary:`Programme built around your active goals: ${activeGoals.map(g=>g.title).join(', ')||'general training'}.`,exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat)||EX[id].def,targetSets:4,targetReps:EX[id].reps,targetRPE:EX[id].rpe}))};
   setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
 }
 
@@ -606,11 +1183,14 @@ Return ONLY JSON:
 const handleLogSet=(setData)=>{
 const ex=session.exercises[exIdx];
 setLoggedSets(prev=>({...prev,[`${exIdx}-${setIdx}`]:{...setData,exerciseId:ex.id,exerciseName:ex.name}}));
-const h=hist[ex.id]||{};
-const e1=Engine.e1rm(setData.weight,setData.reps);
+const h=hist[ex.id]||{};const e1=Engine.e1rm(setData.weight,setData.reps);
+const isPR=e1>(h.bestE1RM||0);
 const upd={...h,id:ex.id,lastWeight:setData.weight,lastRPE:setData.rpe,lastReps:setData.reps,bestWeight:Math.max(setData.weight,h.bestWeight||0),bestE1RM:Math.max(e1,h.bestE1RM||0),e1rmHistory:[...(h.e1rmHistory||[]).slice(-11),{value:e1,date:new Date().toISOString()}],sessionCount:(h.sessionCount||0)+1,plateau:Engine.plateau([...(h.e1rmHistory||[]).slice(-2),{value:e1}])};
 DB.saveEx(ex.id,upd);setHist(p=>({...p,[ex.id]:upd}));
-setRestNote(Engine.progressNote(setData.rpe));setRestSecs(Engine.rest(ex.cat,setData.rpe,whoop.recovery));
+if(isPR)setPR({exerciseName:ex.name,e1rm:e1,weight:setData.weight,reps:setData.reps});
+const pNote=Engine.progressNote(setData.rpe);setProgressionNote(pNote);
+const cNote=Engine.betweenSetCoach(setData,setIdx+1,ex.targetSets,ex.name);setBetweenSetNote(cNote);
+setRestSecs(Engine.rest(ex.cat,setData.rpe,whoop.recovery));
 const last=setIdx>=ex.targetSets-1,lastEx=exIdx>=session.exercises.length-1;
 setPhase(last&&lastEx?'resting_final':'resting');
 };
@@ -626,37 +1206,34 @@ const completeSess=()=>{
 const dur=Math.round((Date.now()-startRef.current)/60000);
 const all=Object.values(loggedSets);
 const rec={sessionLabel:session.sessionLabel,summary:session.summary,completedAt:new Date().toISOString(),durationMin:dur,totalSets:all.length,totalVolume:all.reduce((a,s)=>a+s.weight*s.reps,0),whoopRecovery:whoop.recovery,exercises:session.exercises.map((ex,i)=>({id:ex.id,name:ex.name,completedSets:Object.keys(loggedSets).filter(k=>k.startsWith(`${i}-`)).length,sets:Object.entries(loggedSets).filter(([k])=>k.startsWith(`${i}-`)).map(([,v])=>v)}))};
-DB.saveSess(rec);setSession(p=>({...p,_record:rec}));setPhase('complete');
+DB.saveSess(rec);setSessionRecord(rec);setSession(p=>({...p,_record:rec}));setPhase('rating');
 };
 
-const reset=()=>{setPhase('idle');setSession(null);setExIdx(0);setSetIdx(0);setLoggedSets({});setHist({});};
+const reset=()=>{setPhase('idle');setSession(null);setExIdx(0);setSetIdx(0);setLoggedSets({});setHist({});setSessionRecord(null);};
 
-// IDLE
 if(phase==='idle')return(
 <div style={{padding:'24px 20px 100px',animation:'fadeIn 0.3s ease'}}>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginBottom:16}}>Train</div>
 <Card glow={t.color} style={{marginBottom:12}}>
 <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6}}>
-<div style={{width:10,height:10,borderRadius:'50%',background:t.color,boxShadow:`0 0 10px ${t.color}`}}/>
+<div style={{width:10,height:10,borderRadius:'50%',background:t.color,boxShadow:`0 0 10px ${t.color}`,animation:'glow 2s ease infinite'}}/>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,color:t.color,fontWeight:600}}>Recovery {whoop.recovery} — {t.label}</div>
 </div>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6}}>{t.msg}</div>
 </Card>
 <Btn onClick={generate}>Generate Session with AI Coach →</Btn>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,textAlign:'center',marginTop:10,lineHeight:1.8}}>Reads WHOOP · stored history · volume debt · progression</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,textAlign:'center',marginTop:10,lineHeight:1.8}}>Reads WHOOP · history · volume debt · progression · injury flags</div>
 </div>
 );
 
-// GENERATING
 if(phase==='generating')return(
 <div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'70vh',gap:16}}>
 <Spinner size={40}/>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:600,color:C.t0}}>Building your session...</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',maxWidth:260,lineHeight:1.8}}>Loading stored history · volume debt · progressive overload calculations</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',maxWidth:260,lineHeight:1.8}}>Loading history · volume debt · progressive overload · supersets</div>
 </div>
 );
 
-// OVERVIEW — with swap buttons
 if(phase==='overview')return(
 <div style={{padding:'24px 20px 100px',animation:'slideUp 0.3s ease'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
@@ -666,53 +1243,59 @@ if(phase==='overview')return(
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:16,padding:'12px 14px',background:C.bg2,borderRadius:10}}>{session.summary}</div>
 <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
 {session.exercises.map((ex,i)=>{
-const h=hist[ex.id]||{};
-const sug=ex.suggestedWeight||Engine.suggestWeight(h,ex.cat)||ex.def;
+const h=hist[ex.id]||{};const sug=ex.suggestedWeight||Engine.suggestWeight(h,ex.cat)||ex.def;
+const supersetPair=ex.superset||ex.supersetWith;
 return(
-<div key={`${i}-${ex.id}`} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:12,padding:'12px 14px'}}>
+<div key={`${i}-${ex.id}`} style={{background:C.bg2,border:`1px solid ${supersetPair?C.purple+'44':C.border}`,borderRadius:12,padding:'12px 14px'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
 <div style={{flex:1}}>
 <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:4}}>
 {ex.goal&&<Pill color={C.green} small>{ex.goal}</Pill>}
 {h.plateau&&<Pill color={C.amber} small>plateau</Pill>}
+{supersetPair&&<Pill color={C.purple} small>superset ⇄</Pill>}
 </div>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{ex.name}</div>
 <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles?.join(' · ')}</div>
+{supersetPair&&EX[supersetPair]&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:11,color:C.purple,marginTop:4}}>Pair with: {EX[supersetPair].name}</div>}
 {h.plateau&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.amber,marginTop:6,lineHeight:1.5}}>💡 {Engine.plateauNote(ex.id)}</div>}
 </div>
 <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8,marginLeft:10,flexShrink:0}}>
 <div style={{textAlign:'right'}}>
 <div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:C.green}}>{sug}kg</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{ex.targetSets||ex.reps}×{ex.targetReps||ex.reps} @{ex.targetRPE||ex.rpe}</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{ex.targetSets||4}×{ex.targetReps||ex.reps} @{ex.targetRPE||ex.rpe}</div>
 {h.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>last: {h.lastWeight}kg</div>}
 </div>
-<ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapExercise(i,newId)}/>
+<ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapEx(i,newId)}/>
 </div>
 </div>
 </div>
 );
 })}
 </div>
-<Btn onClick={()=>setPhase('active')}>Start Workout →</Btn>
+<Btn onClick={()=>setPhase('warmup')}>View Warm-Up & Start →</Btn>
+<Btn onClick={()=>setPhase('active')} variant="ghost" style={{marginTop:8}}>Skip to Working Sets</Btn>
 </div>
 );
 
-// RESTING
+if(phase==='warmup')return<WarmupScreen exercises={session.exercises} onComplete={()=>setPhase('active')}/>;
+
 if(phase==='resting'||phase==='resting_final'){
 const ex=session.exercises[exIdx];
 const nextEx=setIdx>=ex.targetSets-1?session.exercises[exIdx+1]:ex;
 const nextSet=setIdx>=ex.targetSets-1?1:setIdx+2;
 return(
 <div style={{padding:'20px 0 100px'}}>
-<RestTimer totalSeconds={restSecs} exerciseName={ex?.name||''} note={restNote?.text} noteColor={restNote?.color} onDone={handleRestDone} onSkip={handleRestDone}/>
-{nextEx&&<div style={{padding:'0 18px'}}><Card><Label color={C.t2}>Up Next</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0,marginTop:6}}>{nextEx.name} — Set {nextSet}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t2,marginTop:4}}>{nextEx.suggestedWeight||nextEx.def}kg × {nextEx.targetReps||nextEx.reps} @ RPE {nextEx.targetRPE||nextEx.rpe}</div></Card></div>}
+{pr&&<PRCelebration pr={pr} onDismiss={()=>setPR(null)}/>}
+<RestTimer totalSeconds={restSecs} exerciseName={ex?.name||''} progressionNote={progressionNote} coachNote={betweenSetNote} onDone={handleRestDone} onSkip={handleRestDone}/>
+{nextEx&&<div style={{padding:'0 18px'}}><Card><Label color={C.t2}>Up Next</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0,marginTop:6}}>{nextEx.name} — Set {nextSet}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t2,marginTop:4}}>{nextEx.suggestedWeight||nextEx.def}kg × {nextEx.targetReps||nextEx.reps} @ RPE {nextEx.targetRPE||nextEx.rpe}</div>{nextEx.superset&&EX[nextEx.superset]&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.purple,marginTop:4}}>⇄ Superset with {EX[nextEx.superset].name}</div>}</Card></div>}
 </div>
 );
 }
 
-// COMPLETE
+if(phase==='rating')return<SessionRating sessionRecord={sessionRecord} onComplete={()=>setPhase('complete')}/>;
+
 if(phase==='complete'){
-const rec=session._record;
+const rec=sessionRecord||session._record;
 return(
 <div style={{padding:'28px 20px 100px',animation:'slideUp 0.4s ease'}}>
 <div style={{textAlign:'center',marginBottom:24}}>
@@ -721,17 +1304,19 @@ return(
 <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,marginTop:6,letterSpacing:'0.12em'}}>{session.sessionLabel?.toUpperCase()} · SAVED</div>
 </div>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:16}}>
-{[{l:'Sets',v:rec.totalSets},{l:'Volume',v:`${Math.round(rec.totalVolume/1000)}k`,u:'kg'},{l:'Duration',v:rec.durationMin,u:'min'}].map(({l,v,u})=>(
-<Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:C.green,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>
+{[{l:'Sets',v:rec?.totalSets||0},{l:'Volume',v:`${Math.round((rec?.totalVolume||0)/1000)}k`,u:'kg'},{l:'Duration',v:rec?.durationMin||0,u:'min'}].map(({l,v,u})=>(
+<Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:C.green,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></Card>
 ))}
 </div>
-<Card style={{marginBottom:14}}><Label>Saved to History</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:8,lineHeight:1.6}}>All weights and RPE scores stored. Progressive overload engine updated. Volume counted toward weekly muscle targets.</div></Card>
-<Btn onClick={reset}>Done</Btn>
+<div style={{display:'flex',gap:10,marginBottom:14}}>
+<Btn onClick={()=>setShowShare(true)} variant="ghost" style={{fontSize:13}}>📤 Share</Btn>
+<Btn onClick={reset} style={{fontSize:13}}>Done</Btn>
+</div>
+{showShare&&rec&&<ShareSession session={rec} onClose={()=>setShowShare(false)}/>}
 </div>
 );
 }
 
-// ACTIVE
 const ex=session.exercises[exIdx];
 if(!ex)return null;
 const exHistory=hist[ex.id]||{};
@@ -740,6 +1325,9 @@ const progressPct=((exIdx+completedThisEx/ex.targetSets)/session.exercises.lengt
 
 return(
 <div style={{animation:'fadeIn 0.2s ease'}}>
+{pr&&<PRCelebration pr={pr} onDismiss={()=>setPR(null)}/>}
+{showRPE&&<RPEModal onClose={()=>setShowRPE(false)}/>}
+{showTechnique&&<TechniquePanel exerciseId={ex.id} exerciseName={ex.name} onClose={()=>setShowTechnique(false)}/>}
 <div style={{padding:'16px 18px 0'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><Label>{session.sessionLabel}</Label><Pill color={t.color}>{whoop.recovery}</Pill></div>
 <div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:12}}><div style={{height:'100%',width:`${progressPct}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
@@ -747,38 +1335,212 @@ return(
 {session.exercises.map((e,i)=><div key={i} style={{background:i===exIdx?C.green+'20':i<exIdx?C.bg3:C.bg2,border:`1px solid ${i===exIdx?C.green+'55':C.border}`,borderRadius:6,padding:'4px 10px',flexShrink:0}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:i===exIdx?C.green:C.t2}}>{i<exIdx?'✓ ':''}{e.name.split(' ').slice(-1)[0]}</span></div>)}
 </div>
 </div>
+<div style={{padding:'0 18px 10px'}}>
+<Card glow={ex.goal?C.green:ex.superset?C.purple:null}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+<div style={{flex:1}}>
+<div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:ex.goal||ex.superset?8:0}}>
+{ex.goal&&<Pill color={C.green}>{ex.goal}</Pill>}
+{ex.superset&&<Pill color={C.purple} small>superset ⇄</Pill>}
+</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0}}>{ex.name}</div>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{ex.muscles?.join(' · ')}</div>
+</div>
+<div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
+<div style={{textAlign:'right'}}>
+<Label>Set</Label>
+<div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{setIdx+1}<span style={{fontSize:14,color:C.t2}}>/{ex.targetSets}</span></div>
+</div>
+<ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapEx(exIdx,newId)}/>
+</div>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+{[{l:'Suggested',v:`${ex.suggestedWeight||ex.def}kg`,c:C.green},{l:'Target Reps',v:ex.targetReps||ex.reps,c:C.t0},{l:'Target RPE',v:ex.targetRPE||ex.rpe,c:C.amber}].map(({l,v,c})=>(
+<div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
+))}
+</div>
+{exHistory.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {exHistory.lastWeight}kg × {exHistory.lastReps} @ RPE {exHistory.lastRPE} · e1RM {Engine.e1rm(exHistory.lastWeight,exHistory.lastReps||ex.reps)}kg</div>}
+</Card>
+<div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
+<Label color={C.blue}>Coach</Label>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{ex.coachNote||'Controlled eccentric. Full range of motion every rep.'}</div>
+</div>
+</div>
+<SetLogger exercise={ex} history={exHistory} setNum={setIdx+1} totalSets={ex.targetSets} onLog={handleLogSet} onShowRPE={()=>setShowRPE(true)} onShowTechnique={()=>setShowTechnique(true)}/>
+</div>
+);
+}
 
-  <div style={{padding:'0 18px 10px'}}>
-    <Card glow={ex.goal?C.green:null}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
-        <div style={{flex:1}}>
-          <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:ex.goal?8:0}}>
-            {ex.goal&&<Pill color={C.green}>{ex.goal}</Pill>}
-          </div>
-          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0}}>{ex.name}</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{ex.muscles?.join(' · ')}</div>
-        </div>
-        <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
-          <div style={{textAlign:'right'}}>
-            <Label>Set</Label>
-            <div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{setIdx+1}<span style={{fontSize:14,color:C.t2}}>/{ex.targetSets}</span></div>
-          </div>
-          <ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapExercise(exIdx,newId)}/>
+// ═══════════════════════════════════════════════════
+// GOAL CREATION MODAL
+// ═══════════════════════════════════════════════════
+function GoalCreationModal({onSave,onClose}){
+const [step,setStep]=useState('type'); // type | template | custom | confirm
+const [selected,setSelected]=useState(null); // template or 'custom'
+const [custom,setCustom]=useState({title:'',emoji:'🎯',exerciseId:'bench_press',targetValue:'',targetReps:'1',unit:'kg',priority:1});
+const [priority,setPriority]=useState(1);
+
+const PRIORITY_LABELS={1:'Primary — built into every session',2:'Secondary — included when recovery allows',3:'Background — occasional focus'};
+
+const confirmGoal=(template)=>{
+const g={
+id:Date.now().toString(),
+emoji:template.emoji,
+title:template.title,
+type:template.type,
+exerciseId:template.exerciseId,
+targetValue:parseFloat(template.targetValue||custom.targetValue),
+targetReps:parseInt(template.targetReps||custom.targetReps)||1,
+unit:template.unit||custom.unit,
+gated:template.gated||false,
+gateExerciseId:template.gateExerciseId||null,
+gateTargetKg:template.gateTargetKg||null,
+gateLabel:template.gateLabel||null,
+priority:priority,
+status:'active',
+accessoryIds:template.accessoryIds||[],
+created:new Date().toISOString(),
+};
+onSave(g);
+};
+
+const inputStyle={background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'12px 14px',fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,width:'100%',outline:'none'};
+
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'90vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+
+    {/* Header */}
+    <div style={{padding:'20px 20px 12px',display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexShrink:0,borderBottom:`1px solid ${C.border}`}}>
+      <div>
+        <Label>New Goal</Label>
+        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>
+          {step==='type'?'What kind of goal?':step==='template'?'Choose a target':step==='custom'?'Custom goal':'Confirm goal'}
         </div>
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
-        {[{l:'Suggested',v:`${ex.suggestedWeight||ex.def}kg`,c:C.green},{l:'Target Reps',v:ex.targetReps||ex.reps,c:C.t0},{l:'Target RPE',v:ex.targetRPE||ex.rpe,c:C.amber}].map(({l,v,c})=>(
-          <div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
-        ))}
-      </div>
-      {exHistory.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {exHistory.lastWeight}kg × {exHistory.lastReps} @ RPE {exHistory.lastRPE} · e1RM {Engine.e1rm(exHistory.lastWeight,exHistory.lastReps||ex.reps)}kg</div>}
-    </Card>
-    <div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
-      <Label color={C.blue}>Coach</Label>
-      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{ex.coachNote||'Controlled eccentric. Full range of motion every rep.'}</div>
+      <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
+    </div>
+
+    <div style={{overflowY:'auto',padding:'16px 20px',flex:1}}>
+
+      {/* STEP 1 — Goal type */}
+      {step==='type'&&(
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          {[
+            {type:'strength',icon:'🏋️',label:'Strength Milestone',desc:'Hit a specific weight on a barbell lift'},
+            {type:'skill',   icon:'🤸',label:'Skill Goal',         desc:'Master a bodyweight or technical movement'},
+            {type:'volume',  icon:'📈',label:'Volume / Endurance', desc:'Hit a rep target or set count'},
+            {type:'body',    icon:'⚖️',label:'Body Composition',   desc:'Reach a target body fat or weight'},
+            {type:'custom',  icon:'🎯',label:'Custom Goal',        desc:'Define your own target from scratch'},
+          ].map(({type,icon,label,desc})=>(
+            <button key={type} onClick={()=>{setSelected(type);setStep(type==='custom'?'custom':'template');}} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:14,padding:'16px',cursor:'pointer',textAlign:'left',display:'flex',gap:14,alignItems:'center',transition:'all 0.15s'}}>
+              <span style={{fontSize:28,flexShrink:0}}>{icon}</span>
+              <div>
+                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{label}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{desc}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* STEP 2 — Pick template */}
+      {step==='template'&&(
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginBottom:6,lineHeight:1.6}}>Select a preset goal — you can customise the target value after selecting.</div>
+          {GOAL_TEMPLATES.filter(t=>t.type===selected).map(t=>(
+            <button key={t.id} onClick={()=>{setSelected(t);setStep('confirm');}} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:14,padding:'16px',cursor:'pointer',textAlign:'left',display:'flex',gap,alignItems:'center',gap:14,transition:'all 0.15s'}}>
+              <span style={{fontSize:28,flexShrink:0}}>{t.emoji}</span>
+              <div style={{flex:1}}>
+                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{t.title}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>Target: {t.targetValue} {t.unit}{t.gated?` · 🔒 ${t.gateLabel}`:''}</div>
+                {t.accessoryIds?.length>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Accessories: {t.accessoryIds.slice(0,3).map(id=>EX[id]?.name).filter(Boolean).join(', ')}</div>}
+              </div>
+            </button>
+          ))}
+          <button onClick={()=>setStep('custom')} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:14,padding:'14px',cursor:'pointer',textAlign:'center',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>Or define a custom target instead</button>
+          <Btn onClick={()=>setStep('type')} variant="ghost" small>← Back</Btn>
+        </div>
+      )}
+
+      {/* STEP 3 — Custom goal form */}
+      {step==='custom'&&(
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          <div>
+            <Label>Goal Title</Label>
+            <input value={custom.title} onChange={e=>setCustom(p=>({...p,title:e.target.value}))} placeholder="e.g. 140kg Deadlift for 3 reps" style={{...inputStyle,marginTop:6}}/>
+          </div>
+          <div>
+            <Label>Primary Exercise</Label>
+            <select value={custom.exerciseId} onChange={e=>setCustom(p=>({...p,exerciseId:e.target.value}))} style={{...inputStyle,marginTop:6,appearance:'none'}}>
+              {Object.entries(EX).filter(([,ex])=>ex.cat==='compound').map(([id,ex])=><option key={id} value={id}>{ex.name}</option>)}
+              <option value="">No specific exercise (body comp / skill)</option>
+            </select>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+            <div><Label>Target Value</Label><input type="number" value={custom.targetValue} onChange={e=>setCustom(p=>({...p,targetValue:e.target.value}))} placeholder="e.g. 140" style={{...inputStyle,marginTop:6}}/></div>
+            <div><Label>Unit</Label>
+              <select value={custom.unit} onChange={e=>setCustom(p=>({...p,unit:e.target.value}))} style={{...inputStyle,marginTop:6,appearance:'none'}}>
+                {['kg','reps','% BF','rep','sets'].map(u=><option key={u} value={u}>{u}</option>)}
+              </select>
+            </div>
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <Btn onClick={()=>setStep('type')} variant="ghost" small>← Back</Btn>
+            <Btn onClick={()=>{if(!custom.title||!custom.targetValue)return;setSelected({...custom,id:'custom_'+Date.now()});setStep('confirm');}} small disabled={!custom.title||!custom.targetValue}>Next →</Btn>
+          </div>
+        </div>
+      )}
+
+      {/* STEP 4 — Confirm + set priority */}
+      {step==='confirm'&&selected&&(
+        <div style={{display:'flex',flexDirection:'column',gap:14}}>
+          {/* Preview card */}
+          <div style={{background:C.bg2,border:`1px solid ${C.green}44`,borderRadius:14,padding:'16px'}}>
+            <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+              <span style={{fontSize:28}}>{selected.emoji}</span>
+              <div>
+                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:700,color:C.t0}}>{selected.title}</div>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.green,marginTop:2}}>Target: {selected.targetValue} {selected.unit}</div>
+              </div>
+            </div>
+            {selected.gated&&<div style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:8,padding:'8px 10px',marginBottom:8}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.amber}}>🔒 {selected.gateLabel}</div></div>}
+            {selected.exerciseId&&GOAL_EXERCISE_CHAINS[selected.exerciseId]&&(
+              <div>
+                <Label color={C.t2}>Programme will include</Label>
+                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t1,marginTop:6,lineHeight:1.7}}>
+                  Primary: <span style={{color:C.green}}>{EX[selected.exerciseId]?.name}</span><br/>
+                  Accessories: {GOAL_EXERCISE_CHAINS[selected.exerciseId]?.accessories?.slice(0,4).map(id=>EX[id]?.name).filter(Boolean).join(', ')}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Priority */}
+          <div>
+            <Label>Goal Priority</Label>
+            <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:10}}>
+              {[1,2,3].map(p=>(
+                <button key={p} onClick={()=>setPriority(p)} style={{background:priority===p?C.green+'18':'transparent',border:`1px solid ${priority===p?C.green+'55':C.border}`,borderRadius:10,padding:'12px 14px',cursor:'pointer',textAlign:'left',transition:'all 0.15s'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:priority===p?C.green:C.t0}}>Priority {p}</div>
+                    {priority===p&&<div style={{width:8,height:8,borderRadius:'50%',background:C.green}}/>}
+                  </div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{PRIORITY_LABELS[p]}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{display:'flex',gap:8}}>
+            <Btn onClick={()=>setStep(selected.type==='custom'?'custom':'template')} variant="ghost" small>← Back</Btn>
+            <Btn onClick={()=>confirmGoal(selected)} small>Add Goal ✓</Btn>
+          </div>
+        </div>
+      )}
     </div>
   </div>
-  <SetLogger exercise={ex} history={exHistory} setNum={setIdx+1} totalSets={ex.targetSets} onLog={handleLogSet}/>
 </div>
 
 );
@@ -788,60 +1550,204 @@ return(
 // GOALS SCREEN
 // ═══════════════════════════════════════════════════
 function GoalsScreen(){
-const[goals,setGoals]=useState([]);
-const[hist,setHist]=useState({});
-const[expanded,setExpanded]=useState(null);
-const[showAdd,setShowAdd]=useState(false);
-const[newTitle,setNewTitle]=useState('');
-const[loading,setLoading]=useState(true);
+const [goals,setGoals]=useState([]);
+const [allHist,setAllHist]=useState({});
+const [expanded,setExpanded]=useState(null);
+const [showCreate,setShowCreate]=useState(false);
+const [loading,setLoading]=useState(true);
 
-useEffect(()=>{const g=DB.getGoals(),bench=DB.getEx("bench_press"),pullup=DB.getEx("weighted_pullup");setGoals(g);setHist({bench_press:bench,weighted_pullup:pullup});setLoading(false);},[]);
+useEffect(()=>{
+const g=DB.getGoals();
+setGoals(g);
+// Load history for all goal exercises
+const hist={};
+const exIds=new Set(g.map(g=>g.exerciseId).filter(Boolean));
+exIds.forEach(id=>{hist[id]=DB.getEx(id);});
+setAllHist(hist);
+setLoading(false);
+},[]);
 
-const addGoal=()=>{if(!newTitle.trim())return;const u=[...goals,{id:Date.now().toString(),title:newTitle,emoji:'🎯',type:'custom',gated:false,created:new Date().toISOString()}];setGoals(u);DB.saveGoals(u);setNewTitle('');setShowAdd(false);};
-const removeGoal=(id)=>{const u=goals.filter(g=>g.id!==id);setGoals(u);DB.saveGoals(u);};
-
-const getData=(g)=>{
-if(g.id==='bench'){const e=hist.bench_press;return{current:e?.bestE1RM?`${Math.round(e.bestE1RM)}kg`:'—',pct:e?.bestE1RM?Math.min(100,Math.round(e.bestE1RM)):0,history:e?.e1rmHistory||[],note:e?.plateau?'⚠️ Plateau detected — try close-grip bench variation':null};}
-if(g.id==='sap'){const e=hist.weighted_pullup;return{current:e?.bestWeight?`+${e.bestWeight}kg`:'—',pct:e?.bestWeight?Math.min(100,Math.round((e.bestWeight/40)*100)):0,history:e?.e1rmHistory||[],gatePct:e?.bestWeight?Math.min(100,Math.round((e.bestWeight/40)*100)):0};}
-return{current:'—',pct:0,history:[]};
+const saveGoal=(newGoal)=>{
+const updated=[...goals,newGoal];
+setGoals(updated);DB.saveGoals(updated);
+// Load history for new exercise
+if(newGoal.exerciseId){setAllHist(p=>({...p,[newGoal.exerciseId]:DB.getEx(newGoal.exerciseId)}));}
+setShowCreate(false);
 };
 
+const removeGoal=(id)=>{const u=goals.filter(g=>g.id!==id);setGoals(u);DB.saveGoals(u);};
+
+const toggleStatus=(id)=>{
+const u=goals.map(g=>g.id===id?{...g,status:g.status==='active'?'paused':'active'}:g);
+setGoals(u);DB.saveGoals(u);
+};
+
+const getGoalData=(g)=>{
+if(!g.exerciseId)return{current:'—',pct:0,history:[],note:null,projection:null};
+const h=allHist[g.exerciseId]||{};
+let current,pct,history=h.e1rmHistory||[];
+
+if(g.type==='strength'){
+  const e1=h.bestE1RM;
+  current=e1?`${Math.round(e1)}kg`:'—';
+  pct=e1?Math.min(100,Math.round((e1/g.targetValue)*100)):0;
+} else if(g.type==='skill'&&g.gated){
+  const best=h.bestWeight||0;
+  const gate=g.gateTargetKg||40;
+  current=best?`+${best}kg`:'—';
+  pct=Math.min(100,Math.round((best/gate)*100));
+} else if(g.type==='volume'){
+  const best=h.lastReps||0;
+  current=best?`${best} reps`:'—';
+  pct=Math.min(100,Math.round((best/g.targetValue)*100));
+} else {
+  current='—';pct=0;
+}
+
+const note=h.plateau?`⚠️ Plateau on ${EX[g.exerciseId]?.name} — ${Engine.plateauNote(g.exerciseId)}`:null;
+const projection=h.e1rmHistory?.length>=2?Engine.projectGoal(h.e1rmHistory,g.targetValue):null;
+const gatePct=g.gated&&g.gateTargetKg?Math.min(100,Math.round(((h.bestWeight||0)/g.gateTargetKg)*100)):null;
+
+return{current,pct,history,note,projection,gatePct};
+
+};
+
+const activeGoals=goals.filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
+const pausedGoals=goals.filter(g=>g.status==='paused');
+
 if(loading)return<div style={{display:'flex',justifyContent:'center',padding:60}}><Spinner/></div>;
+
 return(
 <div style={{padding:'24px 20px 100px',animation:'fadeIn 0.3s ease'}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0}}>Goals</div>
-<button onClick={()=>setShowAdd(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'7px 14px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ New Goal</button>
+{showCreate&&<GoalCreationModal onSave={saveGoal} onClose={()=>setShowCreate(false)}/>}
+
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0}}>Goals</div>
+    <button onClick={()=>setShowCreate(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'7px 14px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ New Goal</button>
+  </div>
+  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:20}}>
+    Active goals drive your programme. Priority 1 goals appear in every session. Tap a goal to see progression and trajectory.
+  </div>
+
+  {/* Active goals */}
+  {activeGoals.length>0&&<div style={{marginBottom:20}}>
+    <Label color={C.green}>Active — {activeGoals.length} goal{activeGoals.length!==1?'s':''}</Label>
+    <div style={{display:'flex',flexDirection:'column',gap:12,marginTop:10}}>
+      {activeGoals.map(g=>{
+        const{current,pct,history,note,projection,gatePct}=getGoalData(g);
+        const isExp=expanded===g.id;
+        const priorityColor={1:C.green,2:C.blue,3:C.t2}[g.priority]||C.t2;
+        return(
+          <Card key={g.id} glow={isExp?C.green:null} onClick={()=>setExpanded(isExp?null:g.id)}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+              <div style={{flex:1}}>
+                <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
+                  <span style={{fontSize:22}}>{g.emoji}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:700,color:C.t0}}>{g.title}</div>
+                    <div style={{display:'flex',gap:6,marginTop:3,flexWrap:'wrap'}}>
+                      <Pill color={priorityColor} small>P{g.priority}</Pill>
+                      {g.exerciseId&&EX[g.exerciseId]&&<Pill color={C.t2} small>{EX[g.exerciseId].name}</Pill>}
+                    </div>
+                  </div>
+                </div>
+                {g.gated&&gatePct!==null&&<div style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:8,padding:'8px 10px',marginBottom:8}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.amber}}>🔒 {g.gateLabel}</div>
+                  <div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:`${gatePct}%`,background:C.amber,borderRadius:2}}/></div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Gate progress: {gatePct}%</div>
+                </div>}
+                {note&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.amber,marginBottom:8,lineHeight:1.5}}>{note}</div>}
+                <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t1}}>
+                    {current} <span style={{color:C.t2}}>→ {g.targetValue} {g.unit}</span>
+                  </span>
+                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.green}}>{pct}%</span>
+                </div>
+                <div style={{height:5,background:C.bg2,borderRadius:3,overflow:'hidden'}}>
+                  <div style={{height:'100%',width:`${pct}%`,background:`linear-gradient(90deg,${priorityColor},${C.blue})`,borderRadius:3,transition:'width 0.7s ease'}}/>
+                </div>
+                {projection&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>
+                  📈 ETA: <span style={{color:C.green}}>{projection.targetDate}</span> · +{projection.avgGainPerSession} {g.unit}/session avg
+                </div>}
+              </div>
+              <div style={{display:'flex',flexDirection:'column',gap:6,marginLeft:10}}>
+                <button onClick={e=>{e.stopPropagation();toggleStatus(g.id);}} style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:6,padding:'4px 8px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:9,color:C.amber}}>pause</button>
+                <button onClick={e=>{e.stopPropagation();removeGoal(g.id);}} style={{background:'none',border:'none',color:C.t2,cursor:'pointer',fontSize:16,lineHeight:1,padding:'4px 8px'}}>×</button>
+              </div>
+            </div>
+
+            {/* Expanded: chart + programme */}
+            {isExp&&<div style={{marginTop:16,animation:'slideUp 0.2s ease'}}>
+              {history.length>1?(<>
+                <Label>Progression + Trajectory</Label>
+                <div style={{height:130,marginTop:10}}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={[...history,...(projection?Array.from({length:4},(_,i)=>({value:parseFloat(history[history.length-1]?.value||0)+parseFloat(projection.avgGainPerSession||0)*(i+1),date:null,projected:true})):[])].slice(-12)}>
+                      <defs><linearGradient id={`gl${g.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={priorityColor} stopOpacity={0.3}/><stop offset="95%" stopColor={priorityColor} stopOpacity={0}/></linearGradient></defs>
+                      <XAxis dataKey="date" tickFormatter={d=>d?fmtDate(d):''} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/>
+                      <YAxis tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={28}/>
+                      <ReferenceLine y={g.targetValue} stroke={C.amber} strokeDasharray="4 2"/>
+                      <Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/>
+                      <Area type="monotone" dataKey="value" stroke={priorityColor} strokeWidth={2} fill={`url(#gl${g.id})`} dot={p=>p.payload.projected?false:{fill:priorityColor,r:3}} name={g.unit}/>
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+                {projection&&<div style={{background:C.green+'14',border:`1px solid ${C.green}33`,borderRadius:8,padding:'10px 12px',marginTop:10}}>
+                  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.green,fontWeight:600,marginBottom:4}}>🎯 On track — target by {projection.targetDate}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{projection.sessionsNeeded} sessions needed · {projection.avgGainPerSession} {g.unit}/session avg</div>
+                </div>}
+              </>):<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'14px 0'}}>Log sessions to build progression chart</div>}
+
+              {/* Programme track */}
+              {g.exerciseId&&GOAL_EXERCISE_CHAINS[g.exerciseId]&&<div style={{marginTop:14}}>
+                <Label color={C.t1}>Programme Track</Label>
+                <div style={{background:C.bg2,borderRadius:10,padding:'12px 14px',marginTop:8}}>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:6}}>PRIMARY LIFT</div>
+                  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.green,fontWeight:600,marginBottom:10}}>{EX[g.exerciseId]?.name}</div>
+                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:6}}>ACCESSORY CHAIN</div>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                    {(g.accessoryIds?.length>0?g.accessoryIds:GOAL_EXERCISE_CHAINS[g.exerciseId]?.accessories||[]).map(id=>EX[id]&&(
+                      <div key={id} style={{background:C.bg3,borderRadius:6,padding:'4px 8px'}}>
+                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t1}}>{EX[id].name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>}
+            </div>}
+          </Card>
+        );
+      })}
+    </div>
+  </div>}
+
+  {/* Paused goals */}
+  {pausedGoals.length>0&&<div>
+    <Label color={C.t2}>Paused — {pausedGoals.length} goal{pausedGoals.length!==1?'s':''}</Label>
+    <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:10}}>
+      {pausedGoals.map(g=>(
+        <div key={g.id} style={{background:C.bg1,border:`1px solid ${C.border}`,borderRadius:12,padding:'12px 14px',opacity:0.6,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <span style={{fontSize:18}}>{g.emoji}</span>
+            <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1}}>{g.title}</div>
+          </div>
+          <div style={{display:'flex',gap:8}}>
+            <button onClick={()=>toggleStatus(g.id)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:6,padding:'4px 10px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:9,color:C.green}}>resume</button>
+            <button onClick={()=>removeGoal(g.id)} style={{background:'none',border:'none',color:C.t2,cursor:'pointer',fontSize:16}}>×</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>}
+
+  {goals.length===0&&<div style={{textAlign:'center',padding:'40px 20px'}}>
+    <div style={{fontSize:40,marginBottom:12}}>🎯</div>
+    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:600,color:C.t0,marginBottom:8}}>No goals yet</div>
+    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:20}}>Set a goal and the coach will build your programme around achieving it.</div>
+    <Btn onClick={()=>setShowCreate(true)}>Set Your First Goal →</Btn>
+  </div>}
 </div>
-{showAdd&&<Card style={{marginBottom:14}}><Label>New Goal</Label><input value={newTitle} onChange={e=>setNewTitle(e.target.value)} placeholder="e.g. 140kg Deadlift" onKeyDown={e=>e.key==='Enter'&&addGoal()} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'11px 14px',fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,width:'100%',outline:'none',marginTop:10,marginBottom:10}}/><div style={{display:'flex',gap:8}}><Btn onClick={()=>setShowAdd(false)} variant="ghost" small>Cancel</Btn><Btn onClick={addGoal} small>Add Goal</Btn></div></Card>}
-<div style={{display:'flex',flexDirection:'column',gap:12}}>
-{goals.map(g=>{
-const{current,pct,history,note,gatePct}=getData(g);
-const isExp=expanded===g.id;
-return(
-<Card key={g.id} glow={isExp?C.green:null} onClick={()=>setExpanded(isExp?null:g.id)}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-<div style={{flex:1}}>
-<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
-<span style={{fontSize:20}}>{g.emoji}</span>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:700,color:C.t0}}>{g.title}</div>
-</div>
-{g.gated&&gatePct!==undefined&&<div style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:8,padding:'8px 10px',marginBottom:8}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.amber}}>🔒 {g.gateLabel}</div><div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:`${gatePct}%`,background:C.amber,borderRadius:2}}/></div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Gate unlock: {gatePct}%</div></div>}
-{note&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.amber,marginBottom:8,lineHeight:1.5}}>{note}</div>}
-<div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t1}}>Current: <span style={{color:C.green}}>{current}</span></span><span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.green}}>{pct}%</span></div>
-<div style={{height:5,background:C.bg2,borderRadius:3,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,borderRadius:3}}/></div>
-</div>
-<button onClick={e=>{e.stopPropagation();removeGoal(g.id);}} style={{background:'none',border:'none',color:C.t2,cursor:'pointer',fontSize:18,padding:'0 0 0 14px',marginTop:-4,lineHeight:1}}>×</button>
-</div>
-{isExp&&<div style={{marginTop:14,animation:'slideUp 0.2s ease'}}>
-{history.length>1?(<><Label>e1RM Progression</Label><div style={{height:110,marginTop:10}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={history}><defs><linearGradient id={`g${g.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="date" tickFormatter={d=>d?fmtDate(d):''} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={28}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/><Area type="monotone" dataKey="value" stroke={C.green} strokeWidth={2} fill={`url(#g${g.id})`} dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div></>):
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'14px 0'}}>Log sessions to build this chart</div>}
-</div>}
-</Card>
-);
-})}
-</div>
-</div>
+
 );
 }
 
@@ -849,30 +1755,51 @@ return(
 // ANALYTICS SCREEN
 // ═══════════════════════════════════════════════════
 function AnalyticsScreen({whoop}){
-const[tab,setTab]=useState('strength');
-const[sessions,setSessions]=useState([]);
-const[bodyLog,setBodyLog]=useState([]);
-const[hist,setHist]=useState({});
-const[loading,setLoading]=useState(true);
-const[showLog,setShowLog]=useState(false);
-const[entry,setEntry]=useState({weight:'',bf:''});
+const [tab,setTab]=useState('heatmap');
+const [sessions,setSessions]=useState([]);
+const [bodyLog,setBodyLog]=useState([]);
+const [hist,setHist]=useState({});
+const [loading,setLoading]=useState(true);
+const [showLog,setShowLog]=useState(false);
+const [entry,setEntry]=useState({weight:'',bf:''});
+const [vol,setVol]=useState({});
 
-useEffect(()=>{const s=DB.getSessions(20),b=DB.getBodyLog(),bench=DB.getEx("bench_press"),pullup=DB.getEx("weighted_pullup");setSessions(s);setBodyLog(b);setHist({bench_press:bench,weighted_pullup:pullup});setLoading(false);},[]);
+useEffect(()=>{const s=DB.getSessions(60),b=DB.getBodyLog(),bench=DB.getEx('bench_press'),pullup=DB.getEx('weighted_pullup');setSessions(s);setBodyLog(b);setHist({bench_press:bench,weighted_pullup:pullup});setVol(weekVol(s));setLoading(false);},[]);
 
 const logBody=()=>{if(!entry.weight)return;DB.addBody({weight:parseFloat(entry.weight),bf:parseFloat(entry.bf)||null});setBodyLog(DB.getBodyLog());setEntry({weight:'',bf:''});setShowLog(false);};
-
 const benchChart=hist.bench_press?.e1rmHistory?.map((e,i)=>({w:`S${i+1}`,v:Math.round(e.value)}))||[];
 const volChart=sessions.slice(0,8).reverse().map((s,i)=>({w:`W${i+1}`,v:Math.round(s.totalVolume/1000)}));
+const feelData=sessions.slice(0,8).reverse().filter(s=>s.feel).map((s,i)=>({w:`S${i+1}`,feel:s.feel,rating:s.rating||0}));
 const hrvData=[{d:'M',v:71},{d:'T',v:65},{d:'W',v:74},{d:'T',v:58},{d:'F',v:62},{d:'S',v:69},{d:'S',v:whoop.hrv}];
+const TABS_A=[{id:'heatmap',label:'Muscles'},{id:'consistency',label:'Streak'},{id:'strength',label:'Strength'},{id:'recovery',label:'Recovery'},{id:'feel',label:'Feel'},{id:'body',label:'Body'}];
 
 return(
 <div style={{padding:'24px 20px 100px',animation:'fadeIn 0.3s ease'}}>
 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginBottom:16}}>Analytics</div>
 <div style={{display:'flex',gap:6,marginBottom:18,overflowX:'auto',scrollbarWidth:'none'}}>
-{['strength','volume','recovery','body'].map(t=><button key={t} onClick={()=>setTab(t)} style={{background:tab===t?C.green+'20':C.bg2,border:`1px solid ${tab===t?C.green+'55':C.border}`,borderRadius:8,padding:'8px 16px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:tab===t?C.green:C.t2,textTransform:'capitalize',whiteSpace:'nowrap',flexShrink:0}}>{t}</button>)}
+{TABS_A.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{background:tab===t.id?C.green+'20':C.bg2,border:`1px solid ${tab===t.id?C.green+'55':C.border}`,borderRadius:8,padding:'8px 14px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:tab===t.id?C.green:C.t2,whiteSpace:'nowrap',flexShrink:0}}>{t.label}</button>)}
 </div>
 
   {loading?<div style={{display:'flex',justifyContent:'center',padding:40}}><Spinner/></div>:(<>
+
+  {tab==='heatmap'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Card><Label>Muscle Volume Heatmap — This Week</Label><div style={{marginTop:16}}><MuscleHeatmap volumeData={vol}/></div></Card>
+    <Card><Label>Volume Status</Label><div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
+      {Object.entries(MUSCLE_TARGETS).sort((a,b)=>{const pa=(vol[a[0]]||0)/a[1];const pb=(vol[b[0]]||0)/b[1];return pa-pb;}).map(([m,target])=>{
+        const done=vol[m]||0,pct=Math.min(100,Math.round((done/target)*100)),col=pct<25?C.red:pct<60?C.amber:C.green;
+        return<div key={m}><div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t0}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:col}}>{done}/{target} sets</span></div><div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:col,borderRadius:2}}/></div></div>;
+      })}
+    </div></Card>
+  </div>}
+
+  {tab==='consistency'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Card><ConsistencyHeatmap sessions={sessions}/></Card>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+      {[{l:'Total Sessions',v:sessions.length,c:C.green},{l:'This Week',v:sessions.filter(s=>new Date(s.completedAt).getTime()>Date.now()-WEEK_MS).length,c:C.blue},{l:'Avg Duration',v:sessions.length?Math.round(sessions.reduce((a,s)=>a+s.durationMin,0)/sessions.length):0,u:'min',c:C.amber},{l:'Total Volume',v:sessions.length?`${Math.round(sessions.reduce((a,s)=>a+s.totalVolume,0)/1000)}k`:0,u:'kg',c:C.purple}].map(({l,v,u,c})=>(
+        <Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></Card>
+      ))}
+    </div>
+  </div>}
 
   {tab==='strength'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
     <Card>
@@ -880,59 +1807,134 @@ return(
         <div><Label>Bench Press — Best e1RM</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,fontWeight:500,color:C.green,marginTop:6,lineHeight:1}}>{hist.bench_press?.bestE1RM?Math.round(hist.bench_press.bestE1RM):'—'}<span style={{fontSize:14,color:C.t2}}>kg</span></div></div>
         <div style={{textAlign:'right'}}><Pill color={C.green}>Goal: 100kg</Pill><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>{hist.bench_press?.sessionCount||0} sets logged</div></div>
       </div>
-      {benchChart.length>1?<div style={{height:150}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={benchChart}><defs><linearGradient id="bc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.25}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={30}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2.5} fill="url(#bc)" dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log bench press sets to build this chart</div>}
+      {benchChart.length>1?<div style={{height:150}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={benchChart}><defs><linearGradient id="bc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.25}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={30}/><ReferenceLine y={100} stroke={C.amber} strokeDasharray="4 2"/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2.5} fill="url(#bc)" dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log bench sets to build this chart</div>}
     </Card>
-    <Card>
-      <Label>Weighted Pull-Up — Best</Label>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:30,color:C.purple,margin:'8px 0'}}>{hist.weighted_pullup?.bestWeight?`+${hist.weighted_pullup.bestWeight}kg`:'—'}</div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:8}}>Gate: +40kg needed for single-arm progressions</div>
-      {hist.weighted_pullup?.bestWeight&&<div style={{height:5,background:C.bg2,borderRadius:3,overflow:'hidden'}}><div style={{height:'100%',width:`${Math.min(100,(hist.weighted_pullup.bestWeight/40)*100)}%`,background:C.purple,borderRadius:3}}/></div>}
-    </Card>
-  </div>}
-
-  {tab==='volume'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-    <Card>
-      <Label>Session Volume — total kg lifted</Label>
-      {volChart.length>1?<div style={{height:150,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><BarChart data={volChart}><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Bar dataKey="v" radius={[4,4,0,0]} fill={C.blue} opacity={0.85} name="Volume (k kg)"/></BarChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log sessions to see volume chart</div>}
-    </Card>
-    <Card>
-      <Label>This Week — Real Volume vs Target</Label>
-      <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
-        {Object.entries(MUSCLE_TARGETS).map(([m,target])=>{
-          const done=sessions.filter(s=>new Date(s.completedAt).getTime()>Date.now()-WEEK_MS).reduce((acc,s)=>acc+(s.exercises?.reduce((a,e)=>{const d=EX[e.id];return a+((d?.muscles?.includes(m)?e.completedSets:0)||0);},0)||0),0);
-          const pct=Math.min(100,Math.round((done/target)*100)),col=pct<25?C.red:pct<60?C.amber:C.green;
-          return<div key={m}><div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t0}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:col}}>{done}/{target}</span></div><div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:col,borderRadius:2}}/></div></div>;
-        })}
-      </div>
-    </Card>
+    <Card><Label>Session Volume Trend</Label>{volChart.length>1?<div style={{height:130,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><BarChart data={volChart}><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Bar dataKey="v" radius={[4,4,0,0]} fill={C.blue} opacity={0.85} name="Volume (k kg)"/></BarChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log sessions to see trend</div>}</Card>
   </div>}
 
   {tab==='recovery'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-    <Card glow={C.green}>
-      <Label>7-Day HRV</Label>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{whoop.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div>
-      <div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div>
+    <Card glow={C.green}><Label>7-Day HRV</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{whoop.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div><div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div></Card>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>{[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=><Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>)}</div>
+  </div>}
+
+  {tab==='feel'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
+    <Card>
+      <Label>Session Feel & Rating History</Label>
+      {feelData.length>0?(<>
+        <div style={{height:130,marginTop:12}}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={feelData}>
+              <XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/>
+              <YAxis domain={[0,5]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={20}/>
+              <Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/>
+              <Bar dataKey="feel" radius={[4,4,0,0]} name="Energy Level">
+                {feelData.map((d,i)=>{const c=d.feel>=4?C.green:d.feel>=3?C.amber:C.red;return<rect key={i} fill={c}/>;})}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:12}}>
+          {[{l:'Avg Feel',v:(feelData.reduce((a,s)=>a+s.feel,0)/feelData.length).toFixed(1),u:'/5',c:C.green},{l:'Avg Rating',v:(feelData.filter(s=>s.rating).reduce((a,s)=>a+s.rating,0)/feelData.filter(s=>s.rating).length||0).toFixed(1),u:'⭐',c:C.amber},{l:'Great Days',v:feelData.filter(s=>s.feel>=4).length,c:C.blue}].map(({l,v,u,c})=><div key={l} style={{background:C.bg2,borderRadius:10,padding:'12px 8px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:20,color:c,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></div>)}
+        </div>
+      </>):<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Rate sessions after completing them to build this chart</div>}
     </Card>
-    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-      {[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
-        <Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>
-      ))}
-    </div>
+    {sessions.filter(s=>s.volumeRight).length>0&&<Card>
+      <Label>Volume Feedback</Label>
+      <div style={{display:'flex',gap:10,marginTop:12}}>
+        {['too_much','right','too_little'].map(v=>{const count=sessions.filter(s=>s.volumeRight===v).length;const labels={too_much:'Too Much',right:'Just Right',too_little:'Too Little'};const colors={too_much:C.red,right:C.green,too_little:C.amber};return<div key={v} style={{flex:1,background:C.bg2,borderRadius:10,padding:'12px 8px',textAlign:'center'}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:colors[v]}}>{count}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{labels[v]}</div></div>;})}
+      </div>
+    </Card>}
   </div>}
 
   {tab==='body'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-      <Label color={C.t1}>Body Composition</Label>
-      <button onClick={()=>setShowLog(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ Log</button>
-    </div>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><Label color={C.t1}>Body Composition</Label><button onClick={()=>setShowLog(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ Log</button></div>
     {showLog&&<Card><Label>Log Today</Label><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginTop:10,marginBottom:12}}>{[{l:'Weight (kg)',k:'weight',ph:'84.0'},{l:'Body Fat %',k:'bf',ph:'19.8'}].map(({l,k,ph})=><div key={k}><Label>{l}</Label><input type="number" step="0.1" value={entry[k]} onChange={e=>setEntry(p=>({...p,[k]:e.target.value}))} placeholder={ph} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>)}</div><div style={{display:'flex',gap:8}}><Btn onClick={()=>setShowLog(false)} variant="ghost" small>Cancel</Btn><Btn onClick={logBody} small>Save</Btn></div></Card>}
-    {bodyLog.length>1?<Card><Label>Weight & Body Fat</Label><div style={{height:160,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={bodyLog}><XAxis dataKey="date" tickFormatter={d=>d?.slice(5)} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis yAxisId="bw" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><YAxis yAxisId="bf" orientation="right" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/><Line yAxisId="bw" type="monotone" dataKey="weight" stroke={C.blue} strokeWidth={2} dot={{fill:C.blue,r:3}} name="Weight (kg)"/><Line yAxisId="bf" type="monotone" dataKey="bf" stroke={C.amber} strokeWidth={2} dot={{fill:C.amber,r:3}} name="BF %" strokeDasharray="4 2"/></LineChart></ResponsiveContainer></div></Card>:<Card><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:20}}>Log measurements to see trend</div></Card>}
+    {bodyLog.length>1?<Card><Label>Weight & Body Fat Trend</Label><div style={{height:160,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={bodyLog}><XAxis dataKey="date" tickFormatter={d=>d?.slice(5)} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis yAxisId="bw" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><YAxis yAxisId="bf" orientation="right" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/><Line yAxisId="bw" type="monotone" dataKey="weight" stroke={C.blue} strokeWidth={2} dot={{fill:C.blue,r:3}} name="Weight (kg)"/><Line yAxisId="bf" type="monotone" dataKey="bf" stroke={C.amber} strokeWidth={2} dot={{fill:C.amber,r:3}} name="BF %" strokeDasharray="4 2"/></LineChart></ResponsiveContainer></div></Card>:<Card><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:20}}>Log measurements to see trend</div></Card>}
     {bodyLog.length>0&&(()=>{const l=bodyLog[bodyLog.length-1],f=bodyLog[0];const lm=l.weight*(1-(l.bf||20)/100);const lmc=f.weight?lm-(f.weight*(1-(f.bf||20)/100)):0;return<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>{[{la:'Weight',v:l.weight,u:'kg',c:C.blue,d:f.weight?`${(l.weight-f.weight).toFixed(1)}kg`:''},{la:'Body Fat',v:l.bf||'—',u:'%',c:C.amber,d:l.bf&&f.bf?`${(l.bf-f.bf).toFixed(1)}%`:''},{la:'Lean Mass',v:Math.round(lm*10)/10,u:'kg',c:C.green,d:`${lmc>=0?'+':''}${lmc.toFixed(1)}kg`}].map(({la,v,u,c,d})=><Card key={la} style={{textAlign:'center',padding:'12px 8px'}}><Label>{la}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:18,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>{d&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{d}</div>}</Card>)}</div>})()}
   </div>}
 
   </>)}
 </div>
 
+);
+}
+
+// ═══════════════════════════════════════════════════
+// COACH CHAT
+// ═══════════════════════════════════════════════════
+function CoachScreen({whoop}){
+const [messages,setMessages]=useState([]);
+const [input,setInput]=useState('');
+const [loading,setLoading]=useState(false);
+const [initialized,setInitialized]=useState(false);
+const bottomRef=useRef(null);
+
+useEffect(()=>{const saved=DB.getChatHistory();if(saved.length>0){setMessages(saved);}else{setMessages([{role:'assistant',content:"I'm your training coach. I have full context of your goals (100kg bench, single-arm pull-up), WHOOP recovery data, session history, and progression.\n\nAsk me anything — programming questions, technique, whether to train today, what RPE 8 feels like, or why a certain exercise is in your plan."}]);}setInitialized(true);},[]);
+useEffect(()=>{if(initialized)DB.saveChatHistory(messages);bottomRef.current?.scrollIntoView({behavior:'smooth'});},[messages,initialized]);
+
+const buildContext=()=>{
+const sessions=DB.getSessions(10);
+const goals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
+const vol=weekVol(sessions);
+const goalCtx=goals.map(g=>{
+const h=g.exerciseId?DB.getEx(g.exerciseId):{};
+return `P${g.priority} ${g.title}: target=${g.targetValue}${g.unit}, current=${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not yet logged'}${h.plateau?' [PLATEAU]':''}${g.gated?` [GATED: ${g.gateLabel}]':''}`; }).join('\n'); return`ATHLETE CONTEXT:
+ACTIVE GOALS:
+${goalCtx||'No active goals set'}
+WHOOP: Recovery ${whoop.recovery}/100, HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}
+Tomorrow prediction: ${Engine.predictTomorrow(whoop).label}
+Weekly volume: ${Object.entries(MUSCLE_TARGETS).map(([m,t])=>`${m}:${vol[m]||0}/${t}`).join(', ')}
+Sessions logged: ${sessions.length}
+Recent feel: ${sessions.slice(0,3).filter(s=>s.feel).map(s=>`${s.sessionLabel}=${s.feelLabel}`).join(', ')||'none yet'}
+Athlete: Advanced, recomp, 84kg ~20% BF, home gym (barbell, rack, dumbbells, cable)`;
+};
+
+const send=async()=>{
+if(!input.trim()||loading)return;
+const userMsg={role:'user',content:input.trim()};
+const newMessages=[...messages,userMsg];setMessages(newMessages);setInput('');setLoading(true);
+try{
+const context=buildContext();
+const apiMessages=[{role:'user',content:`You are an elite strength and conditioning coach. Athlete data:\n\n${context}\n\nBe direct and specific. Reference their actual numbers. 2-4 sentences for simple questions. Never give generic advice.`},{role:'assistant',content:'Understood. I have full context on this athlete.'}, ...newMessages.slice(1).map(m=>({role:m.role,content:m.content}))];
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:apiMessages})});
+const data=await res.json();
+const reply=data.content?.find(b=>b.type==='text')?.text||'Connection issue — try again.';
+setMessages(prev=>[...prev,{role:'assistant',content:reply}]);
+}catch{setMessages(prev=>[...prev,{role:'assistant',content:'Connection issue. Check your API key and try again.'}]);}
+finally{setLoading(false);}
+};
+
+const SUGGESTIONS=['What should I do if bench feels too easy?','Explain RPE 8 to me with a real example','Should I train today?','Why do I do face pulls every session?','How long until I hit 100kg bench at my current rate?','My shoulder feels tight before pressing — what do I do?'];
+
+return(
+<div style={{display:'flex',flexDirection:'column',height:'100vh',paddingBottom:68}}>
+<div style={{padding:'20px 20px 12px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
+<Label>AI Coach</Label>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Coach Chat</div>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t2,marginTop:2}}>Full context: goals · WHOOP · history · progression</div>
+</div>
+<div style={{flex:1,overflowY:'auto',padding:'16px 16px 8px'}}>
+{messages.map((m,i)=>(
+<div key={i} style={{display:'flex',justifyContent:m.role==='user'?'flex-end':'flex-start',marginBottom:12,animation:'fadeIn 0.2s ease'}}>
+{m.role==='assistant'&&<div style={{width:28,height:28,borderRadius:'50%',background:C.green+'22',border:`1px solid ${C.green}44`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginRight:8,marginTop:2}}><span style={{fontSize:12}}>⚡</span></div>}
+<div style={{maxWidth:'82%',background:m.role==='user'?C.blue+'22':C.bg2,border:`1px solid ${m.role==='user'?C.blue+'44':C.border}`,borderRadius:m.role==='user'?'16px 16px 4px 16px':'16px 16px 16px 4px',padding:'10px 14px'}}>
+<div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{m.content}</div>
+</div>
+</div>
+))}
+{loading&&<div style={{display:'flex',alignItems:'center',gap:10,marginBottom:12}}><div style={{width:28,height:28,borderRadius:'50%',background:C.green+'22',border:`1px solid ${C.green}44`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><span style={{fontSize:12}}>⚡</span></div><div style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:'16px 16px 16px 4px',padding:'12px 16px',display:'flex',gap:6,alignItems:'center'}}>{[0,1,2].map(i=><div key={i} style={{width:6,height:6,borderRadius:'50%',background:C.green,animation:`pulse 1.2s ease ${i*0.2}s infinite`}}/>)}</div></div>}
+{messages.length===1&&!loading&&<div style={{marginTop:8}}><Label>Suggested Questions</Label><div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10}}>{SUGGESTIONS.map(s=><button key={s} onClick={()=>setInput(s)} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:20,padding:'8px 14px',cursor:'pointer',fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,textAlign:'left'}}>{s}</button>)}</div></div>}
+<div ref={bottomRef}/>
+</div>
+<div style={{padding:'8px 16px 12px',borderTop:`1px solid ${C.border}`,flexShrink:0,background:C.bg0}}>
+<div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
+<textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Ask your coach anything..." rows={1} style={{flex:1,background:C.bg2,border:`1px solid ${C.border}`,borderRadius:12,padding:'12px 14px',fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,outline:'none',lineHeight:1.5,maxHeight:100,overflowY:'auto'}}/>
+<button onClick={send} disabled={!input.trim()||loading} style={{background:input.trim()&&!loading?C.green:'transparent',border:`1px solid ${input.trim()&&!loading?'transparent':C.border}`,borderRadius:12,width:44,height:44,cursor:input.trim()&&!loading?'pointer':'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,transition:'all 0.2s'}}>
+{loading?<Spinner size={18}/>:<span style={{color:input.trim()?C.bg0:C.t2,fontSize:16}}>↑</span>}
+</button>
+</div>
+</div>
+</div>
 );
 }
 
@@ -950,6 +1952,7 @@ return(
 {screen==='workout'&&<WorkoutScreen whoop={whoop}/>}
 {screen==='goals'&&<GoalsScreen/>}
 {screen==='analytics'&&<AnalyticsScreen whoop={whoop}/>}
+{screen==='coach'&&<CoachScreen whoop={whoop}/>}
 </div>
 <BottomNav screen={screen} setScreen={setScreen}/>
 </div>
