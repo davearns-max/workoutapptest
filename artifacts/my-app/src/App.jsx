@@ -131,7 +131,7 @@ function useWHOOP(){
     window.addEventListener('message',handler);
     return()=>window.removeEventListener('message',handler);
   },[fetchData]);
-  return{whoop,needsAuth,loading};
+  return{whoop,needsAuth,loading,refetchWhoop:fetchData};
 }
 const MUSCLE_TARGETS={Chest:14,Lats:16,'Upper Back':14,Shoulders:12,Quads:14,Hamstrings:12,Biceps:12,Triceps:12,Core:10};
 const WEEK_MS=7*24*60*60*1000;
@@ -948,7 +948,7 @@ return<nav style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:430,margin:
 // ═══════════════════════════════════════════════════
 // DASHBOARD
 // ═══════════════════════════════════════════════════
-function DashboardScreen({setScreen,whoop,needsAuth}){
+function DashboardScreen({setScreen,whoop,needsAuth,refetchWhoop}){
 const [sessions,setSessions]=useState([]);
 const [vol,setVol]=useState(null);
 const [loading,setLoading]=useState(true);
@@ -993,15 +993,18 @@ return(
   </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<button onClick={()=>{
-      const params=new URLSearchParams({
+    {needsAuth&&(()=>{
+      const whoopParams=new URLSearchParams({
         client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,
         redirect_uri:'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3kgr.kirk.replit.dev/callback',
         response_type:'code',
         scope:'read:recovery read:sleep read:body_measurement read:workout read:profile',
       });
-      window.open('https://api.prod.whoop.com/oauth/oauth2/auth?'+params.toString(),'whoop_auth','width=500,height=700,left=200,top=100');
-    }} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer'}}>Connect WHOOP to see live data</button>}
+      return <div style={{display:'flex',flexDirection:'column',gap:8}}>
+        <a href={'https://api.prod.whoop.com/oauth/oauth2/auth?'+whoopParams.toString()} target="_blank" style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',cursor:'pointer',boxSizing:'border-box'}}>Connect WHOOP to see live data</a>
+        <button onClick={refetchWhoop} style={{background:'transparent',border:'none',color:C.text2,fontFamily:"'Outfit',sans-serif",fontSize:13,cursor:'pointer',padding:'4px 0',textAlign:'center'}}>Already connected? Tap to refresh data</button>
+      </div>;
+    })()}
 
     {/* WHOOP Card */}
     <Card glow={t.color}>
@@ -1953,12 +1956,12 @@ return(
 // ═══════════════════════════════════════════════════
 export default function App(){
 const[screen,setScreen]=useState('dashboard');
-const{whoop,needsAuth}=useWHOOP();
+const{whoop,needsAuth,refetchWhoop}=useWHOOP();
 return(
 <div style={{fontFamily:"'Outfit',sans-serif",background:C.bg0,minHeight:'100vh',maxWidth:430,margin:'0 auto'}}>
 <GlobalStyles/>
 <div style={{paddingBottom:68}}>
-{screen==='dashboard'&&<DashboardScreen setScreen={setScreen} whoop={whoop} needsAuth={needsAuth}/>}
+{screen==='dashboard'&&<DashboardScreen setScreen={setScreen} whoop={whoop} needsAuth={needsAuth} refetchWhoop={refetchWhoop}/>}
 {screen==='workout'&&<WorkoutScreen whoop={whoop}/>}
 {screen==='goals'&&<GoalsScreen/>}
 {screen==='analytics'&&<AnalyticsScreen whoop={whoop}/>}
