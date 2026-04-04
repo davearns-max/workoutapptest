@@ -96,18 +96,22 @@ function useWHOOP(){
   const[whoop,setWhoop]=useState(DEFAULT_WHOOP);
   const[needsAuth,setNeedsAuth]=useState(false);
   const[loading,setLoading]=useState(true);
-  const[tick,setTick]=useState(0);
-  const refetch=()=>setTick(t=>t+1);
   useEffect(()=>{
     async function fetchData(){
       try{
-        const[recoveryRes,sleepRes]=await Promise.all([fetch('/whoop/recovery'),fetch('/whoop/sleep')]);
-        if(recoveryRes.status===401||sleepRes.status===401){setNeedsAuth(true);setLoading(false);return;}
+        const[recoveryRes,sleepRes,cycleRes]=await Promise.all([
+          fetch('/whoop/recovery'),
+          fetch('/whoop/sleep'),
+          fetch('/whoop/cycle'),
+        ]);
+        if(recoveryRes.status===401){setNeedsAuth(true);setLoading(false);return;}
         const recoveryData=await recoveryRes.json();
-        const sleepData=await sleepRes.json();
+        const sleepData=sleepRes.ok?await sleepRes.json():null;
+        const cycleData=cycleRes.ok?await cycleRes.json():null;
         const r=recoveryData?.records?.[0]?.score;
         const s=sleepData?.records?.[0]?.score;
-        if(r||s){
+        const cy=cycleData?.records?.[0]?.score;
+        if(r){
           setWhoop({
             recovery:r?.recovery_score??DEFAULT_WHOOP.recovery,
             hrv:r?.hrv_rmssd_milli!=null?Math.round(r.hrv_rmssd_milli):DEFAULT_WHOOP.hrv,
@@ -116,18 +120,13 @@ function useWHOOP(){
             sleepHours:s?.stage_summary?.total_in_bed_time_milli!=null
               ?+((s.stage_summary.total_in_bed_time_milli/3600000).toFixed(1))
               :DEFAULT_WHOOP.sleepHours,
-            strain:DEFAULT_WHOOP.strain,
+            strain:cy?.strain!=null?Math.round(cy.strain*10)/10:DEFAULT_WHOOP.strain,
           });
           setNeedsAuth(false);
         }
       }catch{}finally{setLoading(false);}
     }
     fetchData();
-  },[tick]);
-  useEffect(()=>{
-    const handler=(e)=>{if(e.data==='whoop_connected')refetch();};
-    window.addEventListener('message',handler);
-    return()=>window.removeEventListener('message',handler);
   },[]);
   return{whoop,needsAuth,loading};
 }
@@ -991,7 +990,7 @@ return(
   </div>
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&<button onClick={()=>{const p=new URLSearchParams({client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,redirect_uri:window.location.origin+'/callback',response_type:'code',scope:'read:recovery read:sleep read:body_measurement'});window.open('https://api.prod.whoop.com/oauth/oauth2/auth?'+p.toString(),'whoop_auth','width=500,height=700,left=200,top=100');}} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer'}}>Connect WHOOP to see live data</button>}
+    {needsAuth&&<button onClick={()=>{window.location.href='/auth/whoop';}} style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',border:'none',cursor:'pointer'}}>Connect WHOOP to see live data</button>}
 
     {/* WHOOP Card */}
     <Card glow={t.color}>
