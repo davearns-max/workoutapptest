@@ -1468,7 +1468,7 @@ return(
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
           <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginBottom:6,lineHeight:1.6}}>Select a preset goal — you can customise the target value after selecting.</div>
           {GOAL_TEMPLATES.filter(t=>t.type===selected).map(t=>(
-            <button key={t.id} onClick={()=>{setSelected(t);setStep('confirm');}} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:14,padding:'16px',cursor:'pointer',textAlign:'left',display:'flex',gap,alignItems:'center',gap:14,transition:'all 0.15s'}}>
+            <button key={t.id} onClick={()=>{setSelected(t);setStep('confirm');}} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:14,padding:'16px',cursor:'pointer',textAlign:'left',display:'flex',alignItems:'center',gap:14,transition:'all 0.15s'}}>
               <span style={{fontSize:28,flexShrink:0}}>{t.emoji}</span>
               <div style={{flex:1}}>
                 <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{t.title}</div>
