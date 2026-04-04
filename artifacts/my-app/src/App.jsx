@@ -994,11 +994,13 @@ return(
 
   <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
     {needsAuth&&(()=>{
+      const state=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
       const whoopParams=new URLSearchParams({
         client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,
         redirect_uri:'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3kgr.kirk.replit.dev/callback',
         response_type:'code',
         scope:'read:recovery read:sleep read:body_measurement read:workout read:profile',
+        state,
       });
       return <div style={{display:'flex',flexDirection:'column',gap:8}}>
         <a href={'https://api.prod.whoop.com/oauth/oauth2/auth?'+whoopParams.toString()} target="_blank" style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',cursor:'pointer',boxSizing:'border-box'}}>Connect WHOOP to see live data</a>
