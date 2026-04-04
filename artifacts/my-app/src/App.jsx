@@ -90,7 +90,7 @@ const BASELINE_GROUPS=[
 {label:'Dumbbell',ids:['db_bench','db_row','db_shoulder_press','lateral_raise','hammer_curl','db_lunge']},
 ];
 
-const DEFAULT_WHOOP={recovery:73,hrv:68,restingHR:52,sleepScore:85,sleepHours:7.2,strain:8.2};
+const DEFAULT_WHOOP={recovery:73,hrv:68,restingHR:52,sleepScore:85,sleepHours:7.2,strain:8.2,weight:null};
 
 function useWHOOP(){
   const[whoop,setWhoop]=useState(DEFAULT_WHOOP);
@@ -98,15 +98,17 @@ function useWHOOP(){
   const[loading,setLoading]=useState(true);
   const fetchData=useCallback(async()=>{
     try{
-      const[recoveryRes,sleepRes,cycleRes]=await Promise.all([
+      const[recoveryRes,sleepRes,cycleRes,bodyRes]=await Promise.all([
         fetch('/whoop/recovery'),
         fetch('/whoop/sleep'),
         fetch('/whoop/cycle'),
+        fetch('/whoop/body'),
       ]);
       if(recoveryRes.status===401){setNeedsAuth(true);setLoading(false);return;}
       const recoveryData=await recoveryRes.json();
       const sleepData=sleepRes.ok?await sleepRes.json():null;
       const cycleData=cycleRes.ok?await cycleRes.json():null;
+      const bodyData=bodyRes.ok?await bodyRes.json():null;
       const r=recoveryData?.records?.[0]?.score;
       const s=sleepData?.records?.[0]?.score;
       const cy=cycleData?.records?.[0]?.score;
@@ -120,6 +122,7 @@ function useWHOOP(){
             ?+((s.stage_summary.total_in_bed_time_milli/3600000).toFixed(1))
             :DEFAULT_WHOOP.sleepHours,
           strain:cy?.strain!=null?Math.round(cy.strain*10)/10:DEFAULT_WHOOP.strain,
+          weight:bodyData?.weight_kilogram!=null?Math.round(bodyData.weight_kilogram*10)/10:null,
         });
         setNeedsAuth(false);
       }
@@ -1157,7 +1160,7 @@ const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h
   const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate personalised workout session.
 
 ATHLETE: Advanced, recomp, 84kg ~20% BF
-WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h
+WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h${whoop.weight!=null?`, Body weight ${whoop.weight}kg`:''}
 WEEKLY VOLUME (done/target): ${volCtx}
 EXERCISE HISTORY: ${exCtx}
 EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
@@ -1829,7 +1832,7 @@ return(
 
   {tab==='recovery'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
     <Card glow={C.green}><Label>7-Day HRV</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{whoop.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div><div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div></Card>
-    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>{[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=><Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>)}</div>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>{[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber},...(whoop.weight!=null?[{l:'Body Weight',v:whoop.weight,u:'kg',c:C.green}]:[])].map(({l,v,u,c})=><Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>)}</div>
   </div>}
 
   {tab==='feel'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
@@ -1896,7 +1899,7 @@ const h=g.exerciseId?DB.getEx(g.exerciseId):{};
 return `P${g.priority} ${g.title}: target=${g.targetValue}${g.unit}, current=${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not yet logged'}${h.plateau?' [PLATEAU]':''}${g.gated?` [GATED: ${g.gateLabel}]`:''}` ; }).join('\n'); return `ATHLETE CONTEXT:
 ACTIVE GOALS:
 ${goalCtx||'No active goals set'}
-WHOOP: Recovery ${whoop.recovery}/100, HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}
+WHOOP: Recovery ${whoop.recovery}/100, HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}${whoop.weight!=null?`, Body weight ${whoop.weight}kg`:''}
 Tomorrow prediction: ${Engine.predictTomorrow(whoop).label}
 Weekly volume: ${Object.entries(MUSCLE_TARGETS).map(([m,t])=>`${m}:${vol[m]||0}/${t}`).join(', ')}
 Sessions logged: ${sessions.length}
