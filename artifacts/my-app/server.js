@@ -32,7 +32,7 @@ app.get('/auth/whoop', (req, res) => {
     client_id: WHOOP_CLIENT_ID,
     redirect_uri: REDIRECT_URI,
     response_type: 'code',
-    scope: 'offline_access read:recovery read:cycles read:sleep read:body_measurement read:workout read:profile',
+    scope: 'read:recovery read:cycles read:sleep read:body_measurement read:workout read:profile',
   });
   res.redirect(`https://api.prod.whoop.com/oauth/oauth2/auth?${params}`);
 });
