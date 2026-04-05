@@ -1,0 +1,56 @@
+You’ve spotted two real bugs. Let me explain both clearly.
+Bug 1 — The weight suggestion
+Your baseline was 50kg × 22 reps. The Epley formula gives you an estimated 1RM of:
+50 × (1 + 22/30) = ~87kg
+So for 5 reps at RPE 8 (meaning 2 reps still in reserve, so effectively a 7-rep effort), the correct suggestion is:
+87 / (1 + 7/30) = ~70kg
+The app was ignoring your e1RM entirely and just doing lastWeight (50kg) + 2.5kg = 52.5kg. It treated your baseline rep like a working set rather than a test set. Complete logic flaw.
+Bug 2 — Goal confusion
+The workout prompt tells Claude to “prioritise high volume debt muscles” which overrides the goal when volume debt is high. If legs are behind, Claude picks squats even when your P1 goal is bench. The goal constraint needs to be a hard rule, not a soft suggestion.
+
+Here are the two targeted fixes. Apply both to your live App.jsx:
+Fix 1 — Replace the suggestWeight function in Engine:
+
+suggestWeight(h, cat, targetReps) {
+  if (!h?.lastWeight) return null;
+  const tReps = targetReps || h.lastReps || 5;
+  const lastReps = h.lastReps || 5;
+
+  // If we have e1RM and rep scheme differs, back-calculate from e1RM
+  // RPE 8 = 2 RIR, so treat as (targetReps + 2) total reps possible
+  if (h.bestE1RM && Math.abs(tReps - lastReps) > 1) {
+    const effectiveReps = tReps + 2; // RPE 8 assumed
+    const base = h.bestE1RM / (1 + effectiveReps / 30);
+    return Math.round(base * 4) / 4;
+  }
+
+  // Same rep scheme — standard progressive overload from last session
+  const rpe = parseInt(h.lastRPE) || 8;
+  const inc = cat === 'compound' ? 2.5 : 1.25;
+  let w = h.lastWeight;
+  if (rpe <= 5) w *= 1.075;
+  else if (rpe === 6) w *= 1.05;
+  else if (rpe === 7) w *= 1.025;
+  else if (rpe === 8) w += inc;
+  else if (rpe === 9) w = w;
+  else w *= 0.95;
+  return Math.round(w * 4) / 4;
+},
+
+
+Fix 2 — In the workout generator prompt, replace the RULES section:
+
+RULES:
+- HARD REQUIREMENT: Every Priority 1 goal MUST have its primary exercise in this session, regardless of volume debt. Do not substitute a different muscle group.
+- Priority 1 primary exercises are NON-NEGOTIABLE: ${primaryGoalExIds.join(', ')}
+- Fill remaining 2-3 slots with accessories for those goals AND muscles furthest behind on volume
+- Volume debt should influence accessory selection only — never replace a goal's primary lift
+- ${t.label==='RED' ? 'DELOAD: 70% of suggested weights' : 'FULL intensity'}
+- 5-7 exercises, compounds first
+- Superset pairs where possible: tricep_pushdown+cable_curl, face_pull+lateral_raise
+
+
+How to apply these in Replit:
+Send the Agent this:
+“In Engine.suggestWeight, replace the entire function with [paste Fix 1]. Then in the generate function’s API prompt, replace the RULES block with [paste Fix 2]. Don’t change anything else.”
+After this, your bench baseline of 50kg × 22 reps will correctly suggest ~70kg for 5 reps, and your bench goal will always appear in every session.​​​​​​​​​​​​​​​​

@@ -245,8 +245,15 @@ toggleFavourite(id){const f=DB.getFavourites();const updated=f.includes(id)?f.fi
 // ENGINE
 // ═══════════════════════════════════════════════════
 const Engine={
-suggestWeight(h,cat){
+suggestWeight(h,cat,targetReps){
 if(!h?.lastWeight)return null;
+const tReps=targetReps||h.lastReps||5;
+const lastReps=h.lastReps||5;
+if(h.bestE1RM&&Math.abs(tReps-lastReps)>1){
+const effectiveReps=tReps+2;
+const base=h.bestE1RM/(1+effectiveReps/30);
+return Math.round(base*4)/4;
+}
 const rpe=parseInt(h.lastRPE)||8,inc=cat==='compound'?2.5:1.25;
 let w=h.lastWeight;
 if(rpe<=5)w*=1.075;else if(rpe===6)w*=1.05;else if(rpe===7)w*=1.025;
@@ -1568,13 +1575,13 @@ ACTIVE GOALS (drive exercise selection):
 ${goalCtx}
 
 RULES:
-
-- MUST include primary exercises for all Priority 1 goals: ${primaryGoalExIds.join(', ')||'see goals above'}
-- Include accessories from each goal's accessory chain to build toward the goal
-- Prioritise muscles furthest behind weekly volume target
-- ${t.label==='RED'?'DELOAD: use 70% of suggested weights, remove 1 set per exercise':'FULL intensity: use all suggested weights'}
-- 5-7 exercises total, compounds first, accessories after
-- Where possible pair antagonist accessories as supersets: tricep_pushdown+cable_curl, face_pull+lateral_raise
+- HARD REQUIREMENT: Every Priority 1 goal MUST have its primary exercise in this session, regardless of volume debt. Do not substitute a different muscle group.
+- Priority 1 primary exercises are NON-NEGOTIABLE: ${primaryGoalExIds.join(', ')||'see goals above'}
+- Fill remaining 2-3 slots with accessories for those goals AND muscles furthest behind on volume
+- Volume debt should influence accessory selection only — never replace a goal's primary lift
+- ${t.label==='RED'?'DELOAD: 70% of suggested weights, remove 1 set per exercise':'FULL intensity: use all suggested weights'}
+- 5-7 exercises, compounds first
+- Superset pairs where possible: tricep_pushdown+cable_curl, face_pull+lateral_raise
 - IDs MUST be from: ${Object.keys(EX).join(', ')}
 
 Return ONLY JSON (no markdown):
