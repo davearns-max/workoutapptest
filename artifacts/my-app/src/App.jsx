@@ -2388,9 +2388,14 @@ const context=buildContext();
 const apiMessages=[{role:'user',content:`You are an elite strength and conditioning coach. Athlete data:\n\n${context}\n\nBe direct and specific. Reference their actual numbers. 2-4 sentences for simple questions. Never give generic advice.`},{role:'assistant',content:'Understood. I have full context on this athlete.'}, ...newMessages.slice(1).map(m=>({role:m.role,content:m.content}))];
 const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:apiMessages})});
 const data=await res.json();
-const reply=data.content?.find(b=>b.type==='text')?.text||'Connection issue — try again.';
+if(data.type==='error'){
+const reason=data.error?.message||'Unknown API error';
+setMessages(prev=>[...prev,{role:'assistant',content:`API error: ${reason}`}]);
+return;
+}
+const reply=data.content?.find(b=>b.type==='text')?.text||'Empty response — try again.';
 setMessages(prev=>[...prev,{role:'assistant',content:reply}]);
-}catch{setMessages(prev=>[...prev,{role:'assistant',content:'Connection issue. Check your API key and try again.'}]);}
+}catch(err){setMessages(prev=>[...prev,{role:'assistant',content:`Connection failed: ${err.message||'Check network and try again.'}`}]);}
 finally{setLoading(false);}
 };
 
