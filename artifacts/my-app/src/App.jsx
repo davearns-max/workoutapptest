@@ -1030,7 +1030,7 @@ filter:`drop-shadow(0 0 ${rem<20?10:5}px ${col})`}}
 // SET LOGGER
 // ═══════════════════════════════════════════════════
 function SetLogger({exercise,history,setNum,totalSets,onLog,onShowRPE,onShowTechnique}){
-const sug=Engine.suggestWeight(history,exercise.cat);
+const sug=Engine.suggestWeight(history,exercise.cat,exercise.targetReps||exercise.reps);
 const [weight,setWeight]=useState(sug||history?.lastWeight||exercise.def||'');
 const [reps,setReps]=useState(history?.lastReps||exercise.reps||'');
 const [rpe,setRpe]=useState('');
@@ -1518,14 +1518,14 @@ const [editMode,setEditMode]=useState(false);
 const startRef=useRef(null);
 const t=tier(whoop.recovery);
 
-const swapEx=(atIdx,newId)=>setSession(prev=>{const exs=[...prev.exercises];exs[atIdx]={...EX[newId],id:newId,targetSets:exs[atIdx].targetSets,targetReps:exs[atIdx].targetReps,targetRPE:exs[atIdx].targetRPE,suggestedWeight:Engine.suggestWeight(hist[newId]||{},EX[newId].cat)||EX[newId].def};return{...prev,exercises:exs};});
+const swapEx=(atIdx,newId)=>setSession(prev=>{const exs=[...prev.exercises];exs[atIdx]={...EX[newId],id:newId,targetSets:exs[atIdx].targetSets,targetReps:exs[atIdx].targetReps,targetRPE:exs[atIdx].targetRPE,suggestedWeight:Engine.suggestWeight(hist[newId]||{},EX[newId].cat,exs[atIdx].targetReps||EX[newId].reps)||EX[newId].def};return{...prev,exercises:exs};});
 
 const removeEx=(atIdx)=>setSession(prev=>({...prev,exercises:prev.exercises.filter((_,i)=>i!==atIdx)}));
 
 const addEx=(id)=>{
 const ex=EX[id];if(!ex)return;
 const h=hist[id]||{};
-const newEx={...ex,id,targetSets:ex.cat==='compound'?4:3,targetReps:ex.reps,targetRPE:ex.rpe,suggestedWeight:Engine.suggestWeight(h,ex.cat)||ex.def,coachNote:null};
+const newEx={...ex,id,targetSets:ex.cat==='compound'?4:3,targetReps:ex.reps,targetRPE:ex.rpe,suggestedWeight:Engine.suggestWeight(h,ex.cat,ex.reps)||ex.def,coachNote:null};
 setSession(prev=>{
 const exs=[...prev.exercises];
 // Insert after last compound, before first isolation
@@ -1552,7 +1552,7 @@ try{
 const prevSess=DB.getSessions(14);const wv=weekVol(prevSess);
 const volCtx=Object.entries(wv).map(([m,done])=>`${m}: ${done}/${MUSCLE_TARGETS[m]}`).join(', ');
 const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat);return`${id}: last=${h.lastWeight||EX[id].def}kg rpe=${h.lastRPE||'?'} suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
+const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat,EX[id].reps);return`${id}: last=${h.lastWeight||EX[id].def}kg×${h.lastReps||EX[id].reps}reps rpe=${h.lastRPE||'?'} e1RM=${h.bestE1RM?Math.round(h.bestE1RM)+'kg':'—'} suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
 
   // Load active goals dynamically
   const activeGoals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
@@ -1598,7 +1598,7 @@ Return ONLY JSON (no markdown):
   const p1Ex=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId).filter(id=>EX[id]);
   const fallbackIds=[...(p1Ex.length?p1Ex:['bench_press']),'squat','ohp','face_pull','tricep_pushdown'].slice(0,6);
   const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-  const fb={sessionLabel:'Session',summary:`Programme built around your active goals: ${activeGoals.map(g=>g.title).join(', ')||'general training'}.`,exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat)||EX[id].def,targetSets:4,targetReps:EX[id].reps,targetRPE:EX[id].rpe}))};
+  const fb={sessionLabel:'Session',summary:`Programme built around your active goals: ${activeGoals.map(g=>g.title).join(', ')||'general training'}.`,exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat,EX[id].reps)||EX[id].def,targetSets:4,targetReps:EX[id].reps,targetRPE:EX[id].rpe}))};
   setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
 }
 
@@ -1690,7 +1690,7 @@ if(phase==='overview')return(
   <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
     {session.exercises.map((ex,i)=>{
       const h=hist[ex.id]||{};
-      const sug=ex.suggestedWeight||Engine.suggestWeight(h,ex.cat)||ex.def;
+      const sug=ex.suggestedWeight||Engine.suggestWeight(h,ex.cat,ex.targetReps||ex.reps)||ex.def;
       const supersetPair=ex.superset||ex.supersetWith;
       const personalNote=DB.getExNote(ex.id);
       return(
