@@ -1030,20 +1030,42 @@ const [rpe,setRpe]=useState('');
 const [listening,setListening]=useState(false);
 const [parsing,setParsing]=useState(false);
 const [voiceText,setVoiceText]=useState('');
+const recognitionRef=useRef(null);
 
-const handleVoice=useCallback(async()=>{
+const handleVoice=useCallback(()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){alert('Voice logging needs Chrome.');return;}
-const r=new SR();r.lang='en-GB';
-r.onstart=()=>setListening(true);r.onend=()=>setListening(false);
+if(!SR){alert('Voice logging needs Chrome or Edge.');return;}
+if(recognitionRef.current){
+try{recognitionRef.current.stop();}catch{}
+recognitionRef.current=null;
+setListening(false);
+return;
+}
+const r=new SR();r.lang='en-GB';recognitionRef.current=r;
+r.onstart=()=>setListening(true);
+r.onend=()=>{setListening(false);recognitionRef.current=null;};
+r.onerror=(e)=>{
+console.warn('Speech recognition error:',e.error);
+setListening(false);setParsing(false);recognitionRef.current=null;
+};
 r.onresult=async e=>{
 const text=e.results[0][0].transcript;setVoiceText(text);setParsing(true);
 try{
 const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
-const d=await res.json();const p=JSON.parse(d.content[0].text.replace(/`json|`/g,'').trim());
-if(p.weight_kg)setWeight(p.weight_kg);if(p.reps)setReps(p.reps);if(p.rpe)setRpe(p.rpe);
-}catch{}finally{setParsing(false);}
-};r.start();
+const d=await res.json();
+if(d.content&&d.content[0]){
+const p=JSON.parse(d.content[0].text.replace(/```json|```/g,'').trim());
+if(p.weight_kg!=null)setWeight(String(p.weight_kg));
+if(p.reps!=null)setReps(String(p.reps));
+if(p.rpe!=null)setRpe(String(p.rpe));
+}
+}catch(err){console.warn('Voice parse error:',err);}
+finally{setParsing(false);}
+};
+try{r.start();}catch(err){
+console.warn('Speech start error:',err);
+setListening(false);recognitionRef.current=null;
+}
 },[]);
 
 const note=rpe?Engine.progressNote(rpe):null;
