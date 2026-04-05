@@ -5,12 +5,60 @@ import { AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip,
 // DESIGN TOKENS
 // ═══════════════════════════════════════════════════
 const C = {
-bg0:'#050709', bg1:'#0b1016', bg2:'#111920', bg3:'#172028',
-border:'#1c2d38',
-green:'#00f0a0', amber:'#ffb627', red:'#ff3d5a', blue:'#2eaaff', purple:'#a78bfa',
-t0:'#edf2f7', t1:'#7a9aaa', t2:'#3a5566',
+// Backgrounds — layered depth
+bg0:'#03050a', bg1:'#080d14', bg2:'#0d1520', bg3:'#121d2a',
+bg4:'#172438',
+// Borders — more refined
+border:'#162030', borderHi:'#1e3048', borderGlass:'rgba(255,255,255,0.06)',
+// Brand
+green:'#00e896', greenBright:'#00ffaa', greenDim:'rgba(0,232,150,0.08)',
+amber:'#f5a623', amberDim:'rgba(245,166,35,0.08)',
+red:'#f0455a', redDim:'rgba(240,69,90,0.08)',
+blue:'#3b9eff', blueDim:'rgba(59,158,255,0.08)',
+purple:'#9b7ff4',
+// Muscle group accent colours
+mChest:'#e8456a', mBack:'#3b9eff', mLegs:'#f5a623', mShoulders:'#9b7ff4',
+mArms:'#00e896', mCore:'#f06060',
+// Text
+t0:'#f0f4f8', t1:'#6b8ea8', t2:'#2d4a60',
+// Glass
+glass:'rgba(8,13,20,0.85)',
 };
-const FONTS=`@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap'); *{box-sizing:border-box;margin:0;padding:0} body{background:${C.bg0};overscroll-behavior:none} input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none} textarea{resize:none} ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:${C.border};border-radius:2px} @keyframes spin{to{transform:rotate(360deg)}} @keyframes fadeIn{from{opacity:0}to{opacity:1}} @keyframes slideUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}} @keyframes slideUpFull{from{transform:translateY(100%)}to{transform:translateY(0)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}} @keyframes prPop{0%{transform:scale(0.5);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}} @keyframes confetti{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(320px) rotate(720deg);opacity:0}} @keyframes glow{0%,100%{box-shadow:0 0 8px ${C.green}44}50%{box-shadow:0 0 24px ${C.green}88}}`;
+
+// Muscle to accent colour map
+const MUSCLE_COLORS={
+'Chest':C.mChest,'Upper Back':C.mBack,'Lats':C.mBack,'Shoulders':C.mShoulders,
+'Biceps':C.mArms,'Triceps':C.mArms,'Forearms':C.mArms,
+'Quads':C.mLegs,'Hamstrings':C.mLegs,'Glutes':C.mLegs,
+'Core':C.mCore,'Lower Back':C.mCore,
+};
+const muscleColor=(muscles)=>MUSCLE_COLORS[muscles?.[0]]||C.t2;
+
+const FONTS=`
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:${C.bg0};overscroll-behavior:none}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+textarea{resize:none}
+::-webkit-scrollbar{width:3px;background:transparent}
+::-webkit-scrollbar-thumb{background:${C.border};border-radius:2px}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes slideUpFull{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
+@keyframes prPop{0%{transform:scale(0.4);opacity:0}50%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes confetti{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(320px) rotate(720deg);opacity:0}}
+@keyframes ringGlow{0%,100%{filter:drop-shadow(0 0 6px ${C.green}66)}50%{filter:drop-shadow(0 0 18px ${C.green}cc)}}
+@keyframes numPop{0%{transform:scale(0.9);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes barIn{from{width:0}to{width:var(--w)}}
+@keyframes tabSlide{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:translateX(0)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+button{-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(0.97);transition:transform 0.08s}
+`;
 function GlobalStyles(){useEffect(()=>{const el=document.createElement('style');el.textContent=FONTS;document.head.appendChild(el);return()=>el.remove();},[]);return null;}
 
 // ═══════════════════════════════════════════════════
@@ -75,11 +123,11 @@ const DEFAULT_WARMUP=[{name:'Light Cardio',sets:'3-5 min',note:'Raise core temp'
 
 const TECHNIQUE={
 bench_press:['5 points of contact: head, upper traps, glutes, both feet flat','Retract and depress scapulae before unracking — hold this throughout','Bar path: slight diagonal from chest toward shoulders, not straight up','Leg drive: push floor away, transfer force through hips to upper back','Touch chest with controlled eccentric — 2-3 seconds down, explosive up','Grip just outside shoulder width, wrists stacked directly over elbows'],
-squat:['360-degree brace — breathe into belly, sides, and back, not just forward','Hip crease must pass below knee — depth is non-negotiable, always','Knees track toes throughout — no caving at any point in the lift','Drive up by pushing the floor apart — cue "spread the floor" with feet','Keep chest up on ascent — don\'t let hips shoot first','Controlled descent: 2-3 seconds, don\'t free-fall into the hole'],
-weighted_pullup:['Dead hang start — fully extend arms, engage lats before initiating','Lead with elbows driving down and back — not hands pulling up','Chin clears bar at top — full range, no partial reps','Control the descent — 2-3 second eccentric builds the most strength','Added weight hangs from belt at centre of gravity — check it doesn\'t swing'],
+squat:['360-degree brace — breathe into belly, sides, and back, not just forward','Hip crease must pass below knee — depth is non-negotiable, always','Knees track toes throughout — no caving at any point in the lift','Drive up by pushing the floor apart — cue "spread the floor" with feet',`Keep chest up on ascent — don't let hips shoot first`,`Controlled descent: 2-3 seconds, don't free-fall into the hole`],
+weighted_pullup:['Dead hang start — fully extend arms, engage lats before initiating','Lead with elbows driving down and back — not hands pulling up','Chin clears bar at top — full range, no partial reps','Control the descent — 2-3 second eccentric builds the most strength',`Added weight hangs from belt at centre of gravity — check it doesn't swing`],
 rdl:['Hinge at hips — soft knee bend, this is NOT a squat movement','Bar stays in contact with legs the entire way down','Feel hamstring stretch at bottom — that is your end range, not the floor','Neutral spine non-negotiable — any lower back rounding is a hard stop','Drive hips forward to stand, hard glute squeeze at the top'],
-ohp:['Feet shoulder-width, glutes and core braced and locked throughout','Bar starts at upper chest, not clavicle — protect the shoulder joint','Slight back lean is natural — avoid excessive lumbar extension','Bar travels in a straight vertical line — head moves back then forward','Lock out fully at top — press tall, don\'t shortchange the top range'],
-cable_row:['Sit tall — no rounding to reach further forward at the start','Initiate pull with scapular retraction BEFORE bending elbows','Elbows drive back past ribcage — full range, not half-rep territory','Pause and squeeze upper back hard at peak contraction for 1 second','Control the return — don\'t let the stack pull you forward'],
+ohp:['Feet shoulder-width, glutes and core braced and locked throughout','Bar starts at upper chest, not clavicle — protect the shoulder joint','Slight back lean is natural — avoid excessive lumbar extension','Bar travels in a straight vertical line — head moves back then forward',`Lock out fully at top — press tall, don't shortchange the top range`],
+cable_row:['Sit tall — no rounding to reach further forward at the start','Initiate pull with scapular retraction BEFORE bending elbows','Elbows drive back past ribcage — full range, not half-rep territory','Pause and squeeze upper back hard at peak contraction for 1 second',`Control the return — don't let the stack pull you forward`],
 face_pull:['Cable must be at eye height — not lower','External rotate fully at end range — thumbs finish behind your ears','Elbows stay high — at or above shoulder level throughout','Slow tempo throughout — this is not a power exercise','15-20 reps with moderate weight — volume is the goal here'],
 };
 const DEFAULT_TECHNIQUE=['Full range of motion — never cut reps short','Controlled eccentric — 2-3 seconds on the way down','Breathe: exhale on effort, inhale on return','If form breaks down, the set ends immediately'];
@@ -186,6 +234,11 @@ getWeeklyReview(){return DB.get('weekly_review');},
 saveWeeklyReview(r){return DB.set('weekly_review',r);},
 getPatternInsights(){return DB.get('pattern_insights')||[];},
 savePatternInsights(p){return DB.set('pattern_insights',p);},
+getExNote(id)    {return DB.get('exnote:'+id)||'';},
+saveExNote(id,n) {return n.trim()?DB.set('exnote:'+id,n.trim()):localStorage.removeItem('exnote:'+id);},
+getFavourites()  {return DB.get('favourites')||['bench_press','weighted_pullup','squat','rdl','ohp'];},
+saveFavourites(f){return DB.set('favourites',f);},
+toggleFavourite(id){const f=DB.getFavourites();const updated=f.includes(id)?f.filter(x=>x!==id):[...f,id];DB.saveFavourites(updated);return updated;},
 };
 
 // ═══════════════════════════════════════════════════
@@ -315,14 +368,85 @@ return c;
 // ═══════════════════════════════════════════════════
 // UI PRIMITIVES
 // ═══════════════════════════════════════════════════
-const Card=({children,style,glow,onClick})=><div onClick={onClick} style={{background:C.bg1,border:`1px solid ${glow?glow+'44':C.border}`,borderRadius:14,padding:'16px 18px',boxShadow:glow?`0 0 24px ${glow}14`:'none',cursor:onClick?'pointer':'default',...style}}>{children}</div>;
-const Label=({children,color})=><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,letterSpacing:'0.13em',color:color||C.t2,textTransform:'uppercase',marginBottom:2}}>{children}</div>;
-const Pill=({children,color,small})=><span style={{fontFamily:"'DM Mono',monospace",fontSize:small?9:10,color,background:color+'20',border:`1px solid ${color}44`,borderRadius:4,padding:small?'1px 6px':'2px 8px',display:'inline-block'}}>{children}</span>;
-const Btn=({children,onClick,variant='primary',disabled,small,style})=>{
-const v={primary:{bg:C.green,color:C.bg0,border:'none'},ghost:{bg:'transparent',color:C.t0,border:`1px solid ${C.border}`},amber:{bg:C.amber+'20',color:C.amber,border:`1px solid ${C.amber}44`},danger:{bg:C.red+'20',color:C.red,border:`1px solid ${C.red}44`},blue:{bg:C.blue+'20',color:C.blue,border:`1px solid ${C.blue}44`},purple:{bg:C.purple+'20',color:C.purple,border:`1px solid ${C.purple}44`}}[variant];
-return<button onClick={onClick} disabled={disabled} style={{background:v.bg,color:v.color,border:v.border,fontFamily:"'Outfit',sans-serif",fontWeight:600,fontSize:small?12:14,borderRadius:10,padding:small?'8px 14px':'13px 20px',cursor:disabled?'not-allowed':'pointer',opacity:disabled?0.4:1,width:'100%',transition:'all 0.15s',...style}}>{children}</button>;
+// ── DESIGN SYSTEM PRIMITIVES ─────────────────────────────────────────────
+
+// Card variants — glass, elevated, flat
+const Card=({children,style,glow,accent,onClick})=>{
+const accentBar=accent?{position:'relative',paddingLeft:22,overflow:'hidden'}:{};
+return(
+<div onClick={onClick} style={{
+background:`linear-gradient(145deg, ${C.bg1} 0%, ${C.bg2} 100%)`,
+border:`1px solid ${glow?glow+'33':C.border}`,
+borderRadius:16,padding:'16px 18px',
+boxShadow:glow?`0 0 32px ${glow}18, inset 0 1px 0 rgba(255,255,255,0.04)`:'inset 0 1px 0 rgba(255,255,255,0.03)',
+cursor:onClick?'pointer':'default',
+...accentBar,...style,
+}}>
+{accent&&<div style={{position:'absolute',left:0,top:0,bottom:0,width:3,background:accent,borderRadius:'16px 0 0 16px',boxShadow:`0 0 12px ${accent}88`}}/>}
+{children}
+</div>
+);
 };
-const Spinner=({size=32})=><div style={{width:size,height:size,border:`3px solid ${C.border}`,borderTopColor:C.green,borderRadius:'50%',animation:'spin 0.7s linear infinite',flexShrink:0}}/>;
+
+const Label=({children,color})=>(
+
+  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,letterSpacing:'0.15em',color:color||C.t2,textTransform:'uppercase',marginBottom:2,fontWeight:500}}>
+    {children}
+  </div>
+);
+
+const BigNum=({children,color,size=38})=>(
+
+  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:size,fontWeight:600,color:color||C.t0,lineHeight:1,letterSpacing:'-0.02em',animation:'numPop 0.3s ease'}}>
+    {children}
+  </div>
+);
+
+const Pill=({children,color,small})=>(
+<span style={{
+fontFamily:"'JetBrains Mono',monospace",fontSize:small?8:9,
+color,background:color+'18',border:`1px solid ${color}33`,
+borderRadius:20,padding:small?'2px 7px':'3px 9px',
+display:'inline-block',letterSpacing:'0.06em',fontWeight:500,
+}}>{children}</span>
+);
+
+const Btn=({children,onClick,variant='primary',disabled,small,style})=>{
+const v={
+primary:{bg:C.green,color:'#000',border:'none',shadow:`0 4px 20px ${C.green}44`},
+ghost:  {bg:'rgba(255,255,255,0.04)',color:C.t0,border:`1px solid ${C.borderGlass}`,shadow:'none'},
+amber:  {bg:C.amber+'18',color:C.amber,border:`1px solid ${C.amber}33`,shadow:'none'},
+danger: {bg:C.red+'18',color:C.red,border:`1px solid ${C.red}33`,shadow:'none'},
+blue:   {bg:C.blue+'18',color:C.blue,border:`1px solid ${C.blue}33`,shadow:'none'},
+purple: {bg:C.purple+'18',color:C.purple,border:`1px solid ${C.purple}33`,shadow:'none'},
+}[variant]||{bg:'transparent',color:C.t0,border:`1px solid ${C.border}`,shadow:'none'};
+return(
+<button onClick={onClick} disabled={disabled} style={{
+background:v.bg,color:v.color,border:v.border,
+fontFamily:"'Syne',sans-serif",fontWeight:700,
+fontSize:small?12:14,borderRadius:12,
+padding:small?'8px 14px':'14px 20px',
+cursor:disabled?'not-allowed':'pointer',
+opacity:disabled?0.35:1,width:'100%',
+boxShadow:disabled?'none':v.shadow,
+transition:'all 0.15s',...style,
+}}>{children}</button>
+);
+};
+
+// Metric tile — used in dashboard stats grids
+const MetricTile=({label,value,unit,color,sub})=>(
+
+  <div style={{background:C.bg2,borderRadius:12,padding:'12px 10px',textAlign:'center',border:`1px solid ${C.border}`}}>
+    <Label>{label}</Label>
+    <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:20,fontWeight:600,color:color||C.t0,marginTop:5,lineHeight:1}}>
+      {value}<span style={{fontSize:10,color:C.t2,marginLeft:2}}>{unit}</span>
+    </div>
+    {sub&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>{sub}</div>}
+  </div>
+);
+
+const Spinner=({size=32})=><div style={{width:size,height:size,border:`2px solid ${C.border}`,borderTopColor:C.green,borderRadius:'50%',animation:'spin 0.7s linear infinite',flexShrink:0}}/>;
 const fmtTime=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const fmtDate=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const tier=r=>r>=67?{label:'GREEN',color:C.green,msg:'Full intensity. Push hard.'}:r>=34?{label:'YELLOW',color:C.amber,msg:'Moderate session. -1 set per compound.'}:{label:'RED',color:C.red,msg:'Deload. 70% weights, technique focus.'};
@@ -338,11 +462,11 @@ return(
 {Array.from({length:20},(_,i)=><div key={i} style={{position:'absolute',left:`${10+Math.random()*80}%`,top:`${-5+Math.random()*30}%`,width:8,height:8,borderRadius:Math.random()>0.5?'50%':2,background:cols[i%5],animation:`confetti ${1.5+Math.random()*2}s ease-in ${Math.random()*0.5}s forwards`}}/>)}
 <div style={{textAlign:'center',animation:'prPop 0.5s cubic-bezier(.32,.72,0,1)',padding:'0 40px'}}>
 <div style={{fontSize:64,marginBottom:12}}>🏆</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:32,fontWeight:800,color:C.green,marginBottom:6}}>New PR!</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:18,color:C.t0,marginBottom:8}}>{pr.exerciseName}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.green,marginBottom:8}}>{pr.e1rm}kg e1RM</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t2}}>{pr.weight}kg × {pr.reps} reps</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:20}}>tap to dismiss</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:36,fontWeight:800,color:C.green,marginBottom:6,letterSpacing:'-0.02em'}}>New PR!</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:18,color:C.t0,marginBottom:8}}>{pr.exerciseName}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:28,color:C.green,marginBottom:8}}>{pr.e1rm}kg e1RM</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.t2}}>{pr.weight}kg × {pr.reps} reps</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:20}}>tap to dismiss</div>
 </div>
 </div>
 );
@@ -369,7 +493,7 @@ return(
 <div style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',padding:'24px 20px 32px',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
 <Label>Session Complete</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4,marginBottom:20}}>How did it go?</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4,marginBottom:20}}>How did it go?</div>
 
     {/* Star rating */}
     <div style={{marginBottom:24}}>
@@ -386,7 +510,7 @@ return(
       <Label color={C.t1}>Energy & Feel</Label>
       <div style={{display:'flex',gap:8,marginTop:12}}>
         {feelLabels.map((l,i)=>(
-          <button key={l} onClick={()=>setFeel(i+1)} style={{flex:1,background:feel===i+1?feelColors[i]+'22':'transparent',border:`1px solid ${feel===i+1?feelColors[i]+'66':C.border}`,borderRadius:8,padding:'10px 4px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:9,color:feel===i+1?feelColors[i]:C.t2,textAlign:'center',transition:'all 0.15s'}}>{l}</button>
+          <button key={l} onClick={()=>setFeel(i+1)} style={{flex:1,background:feel===i+1?feelColors[i]+'22':'transparent',border:`1px solid ${feel===i+1?feelColors[i]+'66':C.border}`,borderRadius:8,padding:'10px 4px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:feel===i+1?feelColors[i]:C.t2,textAlign:'center',transition:'all 0.15s'}}>{l}</button>
         ))}
       </div>
     </div>
@@ -396,7 +520,7 @@ return(
       <Label color={C.t1}>Was the volume right?</Label>
       <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:12}}>
         {[{l:'Too much',v:'too_much',c:C.red},{l:'Just right',v:'right',c:C.green},{l:'Too little',v:'too_little',c:C.amber}].map(({l,v,c})=>(
-          <button key={v} onClick={()=>setVolumeRight(v)} style={{background:volumeRight===v?c+'22':'transparent',border:`1px solid ${volumeRight===v?c+'66':C.border}`,borderRadius:8,padding:'12px 6px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:volumeRight===v?c:C.t2,textAlign:'center'}}>{l}</button>
+          <button key={v} onClick={()=>setVolumeRight(v)} style={{background:volumeRight===v?c+'22':'transparent',border:`1px solid ${volumeRight===v?c+'66':C.border}`,borderRadius:8,padding:'12px 6px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:volumeRight===v?c:C.t2,textAlign:'center'}}>{l}</button>
         ))}
       </div>
     </div>
@@ -469,22 +593,22 @@ return(
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
 <div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexShrink:0}}>
-<div><Label>This Week</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Weekly Review</div></div>
+<div><Label>This Week</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Weekly Review</div></div>
 <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
 </div>
 <div style={{overflowY:'auto',padding:'16px 20px 24px',flex:1}}>
-{loading?<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:16,padding:'40px 0'}}><Spinner/><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>Analysing your week...</div></div>:(
+{loading?<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:16,padding:'40px 0'}}><Spinner/><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2}}>Analysing your week...</div></div>:(
 review&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
 {/* Headline */}
 <div style={{background:C.green+'14',border:`1px solid ${C.green}33`,borderRadius:14,padding:'18px 16px',textAlign:'center'}}>
 <div style={{fontSize:40,marginBottom:8}}>{review.emoji}</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:17,fontWeight:700,color:C.t0,lineHeight:1.4}}>{review.headline}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:17,fontWeight:700,color:C.t0,lineHeight:1.4}}>{review.headline}</div>
 </div>
 
           {/* Stats */}
           {review.thisWeek&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
             {[{l:'Sessions',v:review.thisWeek.sessions,c:C.green},{l:'Volume',v:`${Math.round(review.thisWeek.totalVolume/1000)}k`,u:'kg',c:C.blue},{l:'Avg Recovery',v:review.thisWeek.avgRecovery,u:'/100',c:C.amber}].map(({l,v,u,c})=>(
-              <Card key={l} style={{textAlign:'center',padding:'12px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:20,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u||''}</span></div></Card>
+              <Card key={l} style={{textAlign:'center',padding:'12px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:20,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u||''}</span></div></Card>
             ))}
           </div>}
 
@@ -495,7 +619,7 @@ review&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
                 <span style={{fontSize:18,flexShrink:0}}>{icon}</span>
                 <div>
                   <Label color={color}>{label}</Label>
-                  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t1,marginTop:6,lineHeight:1.6}}>{text}</div>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t1,marginTop:6,lineHeight:1.6}}>{text}</div>
                 </div>
               </div>
             </Card>
@@ -513,13 +637,13 @@ review&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
 // RPE MODAL
 // ═══════════════════════════════════════════════════
 function RPEModal({onClose}){
-const levels=[{rpe:6,rir:4,feel:'Comfortable — clearly loads more left',example:'Could do 4+ more reps. You\'re barely working.',color:C.blue},{rpe:7,rir:3,feel:'Working but plenty in reserve',example:'Breathing harder. 3 more clean reps available.',color:C.blue},{rpe:8,rir:2,feel:'Challenging — TARGET for most sets',example:'Hard. You think you could squeeze out 2 more. Stop here.',color:C.green},{rpe:9,rir:1,feel:'Very hard — one rep left',example:'One more possible but it would be a real grind.',color:C.amber},{rpe:10,rir:0,feel:'Absolute maximum effort',example:'You literally could not do another rep with good form.',color:C.red}];
+const levels=[{rpe:6,rir:4,feel:'Comfortable — clearly loads more left',example:`Could do 4+ more reps. You're barely working.`,color:C.blue},{rpe:7,rir:3,feel:'Working but plenty in reserve',example:'Breathing harder. 3 more clean reps available.',color:C.blue},{rpe:8,rir:2,feel:'Challenging — TARGET for most sets',example:'Hard. You think you could squeeze out 2 more. Stop here.',color:C.green},{rpe:9,rir:1,feel:'Very hard — one rep left',example:'One more possible but it would be a real grind.',color:C.amber},{rpe:10,rir:0,feel:'Absolute maximum effort',example:'You literally could not do another rep with good form.',color:C.red}];
 return(
 <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
 <div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',flexShrink:0}}>
-<div><Label>RPE Guide</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Rate of Perceived Exertion</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55,marginBottom:16}}>Key question: <span style={{color:C.green}}>how many more reps could you do?</span></div></div>
+<div><Label>RPE Guide</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Rate of Perceived Exertion</div><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55,marginBottom:16}}>Key question: <span style={{color:C.green}}>how many more reps could you do?</span></div></div>
 <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
 </div>
 <div style={{overflowY:'auto',padding:'0 20px 24px',flex:1}}>
@@ -527,17 +651,17 @@ return(
 <div key={l.rpe} style={{background:C.bg2,border:`1px solid ${l.color}33`,borderRadius:12,padding:'14px 16px',marginBottom:10}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}>
 <div style={{display:'flex',alignItems:'center',gap:10}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:24,fontWeight:500,color:l.color,width:32}}>R{l.rpe}</div>
-<div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{l.feel}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{l.rir} reps in reserve</div></div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:24,fontWeight:500,color:l.color,width:32}}>R{l.rpe}</div>
+<div><div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{l.feel}</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{l.rir} reps in reserve</div></div>
 </div>
 {l.rpe===8&&<Pill color={C.green} small>TARGET</Pill>}
 </div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5,borderTop:`1px solid ${C.border}`,paddingTop:8,marginTop:4}}>{l.example}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5,borderTop:`1px solid ${C.border}`,paddingTop:8,marginTop:4}}>{l.example}</div>
 </div>
 ))}
 <div style={{background:C.blue+'14',border:`1px solid ${C.blue}33`,borderRadius:12,padding:'14px 16px',marginTop:4}}>
 <Label color={C.blue}>Calibration Tip</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:8,lineHeight:1.6}}>"If my life depended on it, how many more reps could I do right now?" That honest answer is your RIR. Subtract from 10 = RPE.</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:8,lineHeight:1.6}}>"If my life depended on it, how many more reps could I do right now?" That honest answer is your RIR. Subtract from 10 = RPE.</div>
 </div>
 </div>
 </div>
@@ -555,14 +679,14 @@ return(
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'80vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.3s cubic-bezier(.32,.72,0,1)'}}>
 <div style={{padding:'20px 20px 12px',display:'flex',justifyContent:'space-between',flexShrink:0,borderBottom:`1px solid ${C.border}`}}>
-<div><Label color={C.blue}>Technique</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>{exerciseName}</div></div>
+<div><Label color={C.blue}>Technique</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>{exerciseName}</div></div>
 <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
 </div>
 <div style={{overflowY:'auto',padding:'16px 20px 24px',flex:1}}>
 {cues.map((cue,i)=>(
 <div key={i} style={{display:'flex',gap:12,marginBottom:14,paddingBottom:14,borderBottom:i<cues.length-1?`1px solid ${C.border}`:'none'}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.blue,flexShrink:0,marginTop:1,width:20}}>{String(i+1).padStart(2,'0')}</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t1,lineHeight:1.6}}>{cue}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.blue,flexShrink:0,marginTop:1,width:20}}>{String(i+1).padStart(2,'0')}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t1,lineHeight:1.6}}>{cue}</div>
 </div>
 ))}
 </div>
@@ -580,23 +704,23 @@ const warmup=Engine.getWarmup(exercises.map(e=>e.id));
 const isDone=step>=warmup.length;
 return(
 <div style={{padding:'20px 18px 100px',animation:'fadeIn 0.3s ease'}}>
-<div style={{marginBottom:16}}><Label>Before You Begin</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Warm-Up Protocol</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4}}>Tailored to today's primary lifts.</div></div>
+<div style={{marginBottom:16}}><Label>Before You Begin</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Warm-Up Protocol</div><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:4}}>Tailored to today's primary lifts.</div></div>
 <div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:20}}><div style={{height:'100%',width:`${(step/warmup.length)*100}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
 <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
 {warmup.map((w,i)=>(
 <div key={i} style={{background:i<step?C.bg3:i===step?C.bg2:C.bg1,border:`1px solid ${i===step?C.green+'55':i<step?C.border:C.border}`,borderRadius:12,padding:'14px 16px',opacity:i>step?0.5:1,transition:'all 0.3s'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
 <div style={{flex:1}}>
-<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:i<step?C.green:i===step?C.t0:C.t2}}>{i<step?'✓':i===step?'▶':String(i+1).padStart(2,'0')}</span><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:i<step?C.t2:C.t0}}>{w.name}</div></div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green,marginBottom:4}}>{w.sets}</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{w.note}</div>
+<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}><span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:14,color:i<step?C.green:i===step?C.t0:C.t2}}>{i<step?'✓':i===step?'▶':String(i+1).padStart(2,'0')}</span><div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:i<step?C.t2:C.t0}}>{w.name}</div></div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.green,marginBottom:4}}>{w.sets}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{w.note}</div>
 </div>
-{i===step&&<button onClick={()=>setStep(s=>s+1)} style={{background:C.green,border:'none',borderRadius:10,padding:'10px 16px',cursor:'pointer',fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:13,color:C.bg0,marginLeft:12,flexShrink:0}}>Done ✓</button>}
+{i===step&&<button onClick={()=>setStep(s=>s+1)} style={{background:C.green,border:'none',borderRadius:10,padding:'10px 16px',cursor:'pointer',fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:13,color:C.bg0,marginLeft:12,flexShrink:0}}>Done ✓</button>}
 </div>
 </div>
 ))}
 </div>
-{isDone?<div style={{animation:'slideUp 0.3s ease'}}><div style={{background:C.green+'14',border:`1px solid ${C.green}44`,borderRadius:12,padding:'14px 16px',marginBottom:14,textAlign:'center'}}><div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.green}}>✓ Warm-up complete</div></div><Btn onClick={onComplete}>Start Working Sets →</Btn></div>:
+{isDone?<div style={{animation:'slideUp 0.3s ease'}}><div style={{background:C.green+'14',border:`1px solid ${C.green}44`,borderRadius:12,padding:'14px 16px',marginBottom:14,textAlign:'center'}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.green}}>✓ Warm-up complete</div></div><Btn onClick={onComplete}>Start Working Sets →</Btn></div>:
 <Btn onClick={()=>setPhase&&setPhase('active')||onComplete()} variant="ghost">Skip Warm-Up</Btn>}
 </div>
 );
@@ -612,7 +736,7 @@ return(
 <div>
 <div style={{display:'flex',gap:16,justifyContent:'center'}}>
 <div style={{flex:1}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',marginBottom:8,letterSpacing:'0.1em'}}>FRONT</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',marginBottom:8,letterSpacing:'0.1em'}}>FRONT</div>
 <svg viewBox="0 0 100 200" style={{width:'100%',maxWidth:140,display:'block',margin:'0 auto'}}>
 <ellipse cx="50" cy="18" rx="14" ry="16" fill={C.bg3} stroke={C.border} strokeWidth="1"/>
 <rect x="43" y="32" width="14" height="10" rx="3" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
@@ -631,7 +755,7 @@ return(
 </svg>
 </div>
 <div style={{flex:1}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',marginBottom:8,letterSpacing:'0.1em'}}>BACK</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',marginBottom:8,letterSpacing:'0.1em'}}>BACK</div>
 <svg viewBox="0 0 100 200" style={{width:'100%',maxWidth:140,display:'block',margin:'0 auto'}}>
 <ellipse cx="50" cy="18" rx="14" ry="16" fill={C.bg3} stroke={C.border} strokeWidth="1"/>
 <rect x="43" y="32" width="14" height="10" rx="3" fill={C.bg3} stroke={C.border} strokeWidth="0.5"/>
@@ -656,7 +780,7 @@ return(
 {[{c:C.bg3,l:'Not trained'},{c:C.red,l:'Behind'},{c:C.amber,l:'Partial'},{c:C.green,l:'On track'}].map(({c,l})=>(
 <div key={l} style={{display:'flex',alignItems:'center',gap:5}}>
 <div style={{width:10,height:10,borderRadius:2,background:c}}/>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>{l}</span>
+<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>{l}</span>
 </div>
 ))}
 </div>
@@ -684,22 +808,22 @@ return(
 <div>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}>
 <Label>16-Week Training Streak</Label>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>{streak} day streak 🔥</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.green}}>{streak} day streak 🔥</div>
 </div>
 <div style={{display:'flex',gap:4}}>
 <div style={{display:'flex',flexDirection:'column',gap:3,paddingTop:2}}>
-{['M','T','W','T','F','S','S'].map((l,i)=><div key={i} style={{fontFamily:"'DM Mono',monospace",fontSize:8,color:C.t2,height:10,display:'flex',alignItems:'center'}}>{l}</div>)}
+{['M','T','W','T','F','S','S'].map((l,i)=><div key={i} style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:C.t2,height:10,display:'flex',alignItems:'center'}}>{l}</div>)}
 </div>
 <div style={{display:'grid',gridTemplateColumns:`repeat(${weeks},1fr)`,gridTemplateRows:`repeat(${days},1fr)`,gap:3,flex:1}}>
 {cells.map((cell,i)=><div key={i} title={`${cell.ds}${cell.trained?` · ${Math.round(cell.vol/1000)}k kg`:''}`} style={{aspectRatio:'1',borderRadius:2,background:cell.future?'transparent':cell.trained?`rgba(0,240,160,${Math.max(0.3,cell.vol/maxVol)})`:C.bg3,border:`1px solid ${cell.future?'transparent':C.border}`}}/>)}
 </div>
 </div>
 <div style={{display:'flex',justifyContent:'space-between',marginTop:8}}>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>{sessions.length} sessions total</span>
+<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>{sessions.length} sessions total</span>
 <div style={{display:'flex',alignItems:'center',gap:4}}>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>less</span>
+<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>less</span>
 {[0.15,0.35,0.55,0.75,1].map(o=><div key={o} style={{width:10,height:10,borderRadius:2,background:`rgba(0,240,160,${o})`}}/>)}
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2}}>more</span>
+<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>more</span>
 </div>
 </div>
 </div>
@@ -758,7 +882,7 @@ return(
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',padding:'24px 20px 32px',animation:'slideUpFull 0.3s cubic-bezier(.32,.72,0,1)'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16}}>
-<div><Label>Export</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>Share Session</div></div>
+<div><Label>Export</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>Share Session</div></div>
 <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer'}}>×</button>
 </div>
 <canvas ref={canvasRef} style={{width:'100%',borderRadius:12,marginBottom:16,border:`1px solid ${C.border}`}}/>
@@ -786,7 +910,7 @@ return(
 <div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
 <div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
 <div style={{padding:'20px 20px 0',display:'flex',justifyContent:'space-between',flexShrink:0}}>
-<div><Label>Setup</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Strength Baseline</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55}}>Log current bests to seed the progressive overload engine.</div></div>
+<div><Label>Setup</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Strength Baseline</div><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.55}}>Log current bests to seed the progressive overload engine.</div></div>
 <button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',lineHeight:1,padding:4}}>×</button>
 </div>
 <div style={{overflowY:'auto',padding:'16px 20px 24px',flex:1}}>
@@ -800,12 +924,12 @@ const e1=v.weight&&v.reps?Engine.e1rm(parseFloat(v.weight),parseInt(v.reps)):nul
 return(
 <div key={id} style={{background:C.bg2,borderRadius:12,padding:'12px 14px'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
-<div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}</div></div>
-{e1&&<div style={{textAlign:'right'}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>e1RM</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:C.green}}>{e1}kg</div></div>}
+<div><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}</div></div>
+{e1&&<div style={{textAlign:'right'}}><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>e1RM</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:C.green}}>{e1}kg</div></div>}
 </div>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
 {[{l:'Weight (kg)',k:'weight',ph:ex.def},{l:'Reps done',k:'reps',ph:ex.reps}].map(({l,k,ph})=>(
-<div key={k}><Label>{l}</Label><input type="number" value={v[k]} onChange={e=>update(id,k,e.target.value)} placeholder={ph} style={{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>
+<div key={k}><Label>{l}</Label><input type="number" value={v[k]} onChange={e=>update(id,k,e.target.value)} placeholder={ph} style={{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>
 ))}
 </div>
 </div>
@@ -830,13 +954,13 @@ const alts=(ALT[exerciseId]||[]).filter(id=>EX[id]);
 if(!alts.length)return null;
 return(
 <div style={{position:'relative'}}>
-<button onClick={e=>{e.stopPropagation();setOpen(o=>!o);}} style={{background:open?C.amber+'20':'transparent',border:`1px solid ${open?C.amber+'55':C.border}`,borderRadius:7,padding:'5px 10px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:open?C.amber:C.t2}}>⇄ swap {alts.length}</button>
+<button onClick={e=>{e.stopPropagation();setOpen(o=>!o);}} style={{background:open?C.amber+'20':'transparent',border:`1px solid ${open?C.amber+'55':C.border}`,borderRadius:7,padding:'5px 10px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:open?C.amber:C.t2}}>⇄ swap {alts.length}</button>
 {open&&<div style={{position:'absolute',top:'100%',right:0,zIndex:50,background:C.bg1,border:`1px solid ${C.border}`,borderRadius:12,padding:8,width:260,marginTop:6,boxShadow:'0 8px 32px #00000066',animation:'slideUp 0.2s ease'}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,padding:'4px 8px 8px',letterSpacing:'0.12em',borderBottom:`1px solid ${C.border}`,marginBottom:6}}>ALTERNATIVES</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,padding:'4px 8px 8px',letterSpacing:'0.12em',borderBottom:`1px solid ${C.border}`,marginBottom:6}}>ALTERNATIVES</div>
 {alts.map(id=>{const ex=EX[id],h=histories[id]||{};const sug=Engine.suggestWeight(h,ex.cat);return(
 <button key={id} onClick={()=>{onSwap(id);setOpen(false);}} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'8px 10px',borderRadius:8,textAlign:'left',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-<div style={{flex:1}}><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}{ex.superset?` · superset with ${EX[ex.superset]?.name}`:''}</div></div>
-{(sug||h.lastWeight)&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.green,marginLeft:8,flexShrink:0}}>{sug||h.lastWeight}kg</div>}
+<div style={{flex:1}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}{ex.superset?` · superset with ${EX[ex.superset]?.name}`:''}</div></div>
+{(sug||h.lastWeight)&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.green,marginLeft:8,flexShrink:0}}>{sug||h.lastWeight}kg</div>}
 </button>
 );})}
 </div>}
@@ -849,28 +973,47 @@ return(
 // ═══════════════════════════════════════════════════
 function RestTimer({totalSeconds,exerciseName,progressionNote,coachNote,onDone,onSkip}){
 const [rem,setRem]=useState(totalSeconds);
-const circ=2*Math.PI*54,col=rem>totalSeconds*.5?C.green:rem>20?C.amber:C.red;
+const norm=75,stroke=9,circ=2*Math.PI*norm;
+const pct=rem/totalSeconds;
+const col=rem>totalSeconds*.5?C.green:rem>20?C.amber:C.red;
 useEffect(()=>{if(rem<=0){onDone();return;}const t=setTimeout(()=>setRem(r=>r-1),1000);return()=>clearTimeout(t);},[rem,onDone]);
+const dotAngle=(pct*2*Math.PI)-Math.PI/2;
+const cx=100+norm*Math.cos(dotAngle),cy=100+norm*Math.sin(dotAngle);
 return(
-<div style={{display:'flex',flexDirection:'column',alignItems:'center',padding:'20px 18px',animation:'slideUp 0.3s ease'}}>
-<Label color={C.t2}>Rest — {exerciseName}</Label>
-<div style={{position:'relative',margin:'20px 0'}}>
-<svg width={140} height={140} viewBox="0 0 140 140">
-<circle cx={70} cy={70} r={54} fill="none" stroke={C.bg3} strokeWidth={8}/>
-<circle cx={70} cy={70} r={54} fill="none" stroke={col} strokeWidth={8} strokeDasharray={circ} strokeDashoffset={circ*(1-rem/totalSeconds)} strokeLinecap="round" transform="rotate(-90 70 70)" style={{transition:'stroke-dashoffset 0.9s linear,stroke 0.4s'}}/>
+<div style={{display:'flex',flexDirection:'column',alignItems:'center',padding:'24px 20px',animation:'slideUp 0.3s ease'}}>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,letterSpacing:'0.15em',textTransform:'uppercase',marginBottom:20}}>
+Resting after {exerciseName}
+</div>
+<div style={{position:'relative',marginBottom:20}}>
+<svg width={200} height={200} viewBox="0 0 200 200">
+<circle cx={100} cy={100} r={norm+10} fill="none" stroke={col} strokeWidth={1} opacity={0.08}/>
+<circle cx={100} cy={100} r={norm} fill="none" stroke={C.bg4} strokeWidth={stroke}/>
+<circle cx={100} cy={100} r={norm} fill="none" stroke={col} strokeWidth={stroke}
+strokeDasharray={circ} strokeDashoffset={circ*(1-pct)}
+strokeLinecap="round" transform="rotate(-90 100 100)"
+style={{transition:'stroke-dashoffset 0.95s cubic-bezier(.4,0,.2,1),stroke 0.5s',
+filter:`drop-shadow(0 0 ${rem<20?10:5}px ${col})`}}
+/>
+{pct>0.02&&<circle cx={cx} cy={cy} r={4.5} fill={col} style={{filter:`drop-shadow(0 0 5px ${col})`}}/>}
 </svg>
 <div style={{position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:34,fontWeight:500,color:col,lineHeight:1}}>{fmtTime(rem)}</div>
-<Label color={C.t2}>REST</Label>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:40,fontWeight:600,color:col,lineHeight:1,letterSpacing:'-0.02em',transition:'color 0.5s'}}>
+{fmtTime(rem)}
+</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,letterSpacing:'0.2em',textTransform:'uppercase',marginTop:8}}>
+{rem<20?'ALMOST':'REST'}
 </div>
 </div>
-{/* Between-set coach note */}
-{coachNote&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:coachNote.color,textAlign:'center',marginBottom:10,padding:'10px 14px',background:coachNote.color+'14',border:`1px solid ${coachNote.color}33`,borderRadius:8,width:'100%'}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:coachNote.color,display:'block',marginBottom:4,letterSpacing:'0.1em'}}>COACH</span>{coachNote.text}</div>}
-{/* Progression note */}
-{progressionNote&&!coachNote&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:progressionNote.color,textAlign:'center',marginBottom:12,padding:'8px 14px',background:progressionNote.color+'14',border:`1px solid ${progressionNote.color}33`,borderRadius:8,width:'100%'}}>{progressionNote.text}</div>}
+</div>
+{(coachNote||progressionNote)&&(
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:(coachNote||progressionNote).color,textAlign:'center',marginBottom:16,padding:'12px 16px',background:(coachNote||progressionNote).color+'12',border:`1px solid ${(coachNote||progressionNote).color}28`,borderRadius:12,width:'100%',lineHeight:1.6}}>
+{coachNote&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:coachNote.color,letterSpacing:'0.15em',marginBottom:5}}>COACH</div>}
+{(coachNote||progressionNote).text}
+</div>
+)}
 <div style={{display:'flex',gap:10,width:'100%'}}>
 <Btn onClick={()=>setRem(r=>r+30)} variant="ghost" small>+30s</Btn>
-<Btn onClick={onSkip} variant="amber" small>Skip Rest →</Btn>
+<Btn onClick={onSkip} variant="amber" small>Ready — Skip →</Btn>
 </div>
 </div>
 );
@@ -906,29 +1049,37 @@ if(p.weight_kg)setWeight(p.weight_kg);if(p.reps)setReps(p.reps);if(p.rpe)setRpe(
 const note=rpe?Engine.progressNote(rpe):null;
 const delta=sug&&history?.lastWeight?(sug-history.lastWeight).toFixed(2):null;
 const supersetPair=exercise.superset?EX[exercise.superset]:null;
-const inp={background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'13px 8px',fontFamily:"'DM Mono',monospace",fontSize:20,fontWeight:500,color:C.t0,width:'100%',textAlign:'center',outline:'none'};
+const inp={
+background:`linear-gradient(145deg, ${C.bg2}, ${C.bg3})`,
+border:`1px solid ${C.borderGlass}`,
+borderRadius:12,padding:'14px 8px',
+fontFamily:"'JetBrains Mono',monospace",fontSize:22,fontWeight:600,
+color:C.t0,width:'100%',textAlign:'center',outline:'none',
+boxShadow:'inset 0 2px 4px rgba(0,0,0,0.3)',
+transition:'border-color 0.2s',
+};
 
 return(
 <div style={{padding:'0 18px 20px',animation:'slideUp 0.2s ease'}}>
-{supersetPair&&<div style={{background:C.purple+'14',border:`1px solid ${C.purple}33`,borderRadius:10,padding:'8px 12px',marginBottom:12}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.1em',marginBottom:3}}>SUPERSET PAIR</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1}}>Follow with <span style={{color:C.purple}}>{supersetPair.name}</span> — 45s between, no extra rest</div></div>}
+{supersetPair&&<div style={{background:C.purple+'14',border:`1px solid ${C.purple}33`,borderRadius:10,padding:'8px 12px',marginBottom:12}}><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.1em',marginBottom:3}}>SUPERSET PAIR</div><div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1}}>Follow with <span style={{color:C.purple}}>{supersetPair.name}</span> — 45s between, no extra rest</div></div>}
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14}}>
 <Label>Set {setNum} of {totalSets}</Label>
 <div style={{display:'flex',gap:6}}>
-<button onClick={onShowTechnique} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.blue}}>📋</button>
-<button onClick={onShowRPE} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>RPE?</button>
-<button onClick={handleVoice} style={{background:listening?C.red+'20':C.green+'18',border:`1px solid ${listening?C.red+'55':C.green+'44'}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:listening?C.red:C.green,animation:listening?'pulse 1s infinite':'none'}}>
+<button onClick={onShowTechnique} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.blue}}>📋</button>
+<button onClick={onShowRPE} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>RPE?</button>
+<button onClick={handleVoice} style={{background:listening?C.red+'20':C.green+'18',border:`1px solid ${listening?C.red+'55':C.green+'44'}`,borderRadius:7,padding:'5px 9px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:listening?C.red:C.green,animation:listening?'pulse 1s infinite':'none'}}>
 {parsing?'⟳':listening?'◉':'🎙'}
 </button>
 </div>
 </div>
-{voiceText&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:10,padding:'6px 10px',background:C.bg2,borderRadius:6}}>"{voiceText}"</div>}
+{voiceText&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginBottom:10,padding:'6px 10px',background:C.bg2,borderRadius:6}}>"{voiceText}"</div>}
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:12}}>
 {[{label:'Weight kg',val:weight,set:setWeight,sub:history?.lastWeight?`Last: ${history.lastWeight}`:`Default: ${exercise.def}`},{label:'Reps',val:reps,set:setReps,sub:`Target: ${exercise.reps}`},{label:'RPE',val:rpe,set:setRpe,sub:`Target: ${exercise.rpe}`}].map(({label,val,set,sub})=>(
-<div key={label}><Label>{label}</Label><input type="number" value={val} onChange={e=>set(e.target.value)} style={inp} placeholder="—"/><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3,textAlign:'center'}}>{sub}</div></div>
+<div key={label}><Label>{label}</Label><input type="number" value={val} onChange={e=>set(e.target.value)} style={inp} placeholder="—"/><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:3,textAlign:'center'}}>{sub}</div></div>
 ))}
 </div>
-{delta&&parseFloat(delta)!==0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:parseFloat(delta)>0?C.green:C.amber,textAlign:'center',marginBottom:10}}>{parseFloat(delta)>0?'↑':'↓'} {Math.abs(parseFloat(delta))}kg from last session</div>}
-{note&&<div style={{background:note.color+'14',border:`1px solid ${note.color}33`,borderRadius:8,padding:'8px 12px',marginBottom:12}}><div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:note.color}}>{note.text}</div></div>}
+{delta&&parseFloat(delta)!==0&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:parseFloat(delta)>0?C.green:C.amber,textAlign:'center',marginBottom:10}}>{parseFloat(delta)>0?'↑':'↓'} {Math.abs(parseFloat(delta))}kg from last session</div>}
+{note&&<div style={{background:note.color+'14',border:`1px solid ${note.color}33`,borderRadius:8,padding:'8px 12px',marginBottom:12}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:note.color}}>{note.text}</div></div>}
 <Btn onClick={()=>{if(!weight||!reps)return;onLog({weight:parseFloat(weight),reps:parseInt(reps),rpe:parseInt(rpe)||exercise.rpe});}}>Log Set ✓</Btn>
 </div>
 );
@@ -938,14 +1089,44 @@ return(
 // BOTTOM NAV
 // ═══════════════════════════════════════════════════
 function BottomNav({screen,setScreen}){
-const tabs=[{id:'dashboard',icon:'◈',label:'Today'},{id:'workout',icon:'⬡',label:'Train'},{id:'goals',icon:'◎',label:'Goals'},{id:'analytics',icon:'⌬',label:'Data'},{id:'coach',icon:'⚡',label:'Coach'}];
-return<nav style={{position:'fixed',bottom:0,left:0,right:0,maxWidth:430,margin:'0 auto',height:68,background:C.bg1+'f0',borderTop:`1px solid ${C.border}`,display:'flex',alignItems:'center',justifyContent:'space-around',zIndex:100,backdropFilter:'blur(24px)'}}>
-{tabs.map(t=><button key={t.id} onClick={()=>setScreen(t.id)} style={{background:'none',border:'none',cursor:'pointer',display:'flex',flexDirection:'column',alignItems:'center',gap:3,padding:'8px 14px'}}>
-<span style={{fontSize:18,color:screen===t.id?C.green:C.t2,transition:'color 0.2s'}}>{t.icon}</span>
-<span style={{fontFamily:"'DM Mono',monospace",fontSize:9,letterSpacing:'0.1em',color:screen===t.id?C.green:C.t2,textTransform:'uppercase'}}>{t.label}</span>
-</button>)}
-
-  </nav>;
+const tabs=[{id:'dashboard',icon:'⊹',label:'Today'},{id:'workout',icon:'◈',label:'Train'},{id:'goals',icon:'⊕',label:'Goals'},{id:'analytics',icon:'⌁',label:'Data'},{id:'coach',icon:'⚡',label:'Coach'}];
+return(
+<nav style={{
+position:'fixed',bottom:0,left:0,right:0,maxWidth:430,margin:'0 auto',
+height:72,zIndex:100,
+background:'linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.97) 30%)',
+backdropFilter:'blur(32px)',WebkitBackdropFilter:'blur(32px)',
+borderTop:`1px solid ${C.borderGlass}`,
+display:'flex',alignItems:'center',justifyContent:'space-around',padding:'0 4px 4px',
+}}>
+{tabs.map(t=>{
+const active=screen===t.id;
+return(
+<button key={t.id} onClick={()=>setScreen(t.id)} style={{
+background:'none',border:'none',cursor:'pointer',
+display:'flex',flexDirection:'column',alignItems:'center',gap:4,
+padding:'8px 16px',borderRadius:12,position:'relative',
+transition:'all 0.2s',
+}}>
+{active&&<div style={{position:'absolute',top:0,left:'50%',transform:'translateX(-50%)',width:20,height:2,background:C.green,borderRadius:2,boxShadow:`0 0 8px ${C.green}`}}/>}
+<span style={{
+fontSize:16,
+color:active?C.green:C.t2,
+transition:'all 0.2s',
+filter:active?`drop-shadow(0 0 6px ${C.green})`:'none',
+}}>{t.icon}</span>
+<span style={{
+fontFamily:"'JetBrains Mono',monospace",
+fontSize:8,letterSpacing:'0.12em',
+color:active?C.green:C.t2,
+textTransform:'uppercase',fontWeight:active?600:400,
+transition:'all 0.2s',
+}}>{t.label}</span>
+</button>
+);
+})}
+</nav>
+);
 }
 
 // ═══════════════════════════════════════════════════
@@ -982,86 +1163,126 @@ return(
 <div style={{animation:'fadeIn 0.3s ease'}}>
 {showBaseline&&<BaselineModal onClose={()=>setShowBaseline(false)}/>}
 {showWeeklyReview&&<WeeklyReview onClose={()=>setShowWeeklyReview(false)}/>}
+{needsAuth&&(
+<div style={{background:`linear-gradient(135deg, ${C.bg1} 0%, ${C.bg2} 100%)`,border:`1px solid ${C.purple}33`,borderRadius:20,padding:'24px 20px',textAlign:'center'}}>
+<div style={{fontSize:40,marginBottom:12}}>⌚</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:18,fontWeight:700,color:C.t0,marginBottom:8}}>Connect WHOOP</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.65,marginBottom:16}}>Link your WHOOP strap to unlock live recovery data, HRV, sleep scores, and personalised training recommendations.</div>
+<a href="/auth/whoop" style={{display:'block',background:C.green,color:'#000',fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:14,borderRadius:12,padding:'14px 20px',textDecoration:'none',boxShadow:`0 4px 20px ${C.green}44`}}>Connect WHOOP →</a>
+<button onClick={refetchWhoop} style={{background:'transparent',border:'none',color:C.t2,fontFamily:"'Syne',sans-serif",fontSize:12,cursor:'pointer',padding:'10px 0',textAlign:'center',display:'block',width:'100%',marginTop:4}}>Already connected? Refresh data</button>
+</div>
+)}
 
-  <div style={{padding:'24px 20px 10px',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+  {/* ── PAGE HEADER ── */}
+  <div style={{padding:'28px 20px 0',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
     <div>
-      <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,letterSpacing:'0.14em',color:C.t2}}>{new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}).toUpperCase()}</div>
-      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginTop:4}}>Today</div>
+      <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,letterSpacing:'0.18em',color:C.t2,textTransform:'uppercase'}}>
+        {new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}
+      </div>
+      <div style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:800,color:C.t0,marginTop:6,letterSpacing:'-0.02em',lineHeight:1}}>Today</div>
     </div>
-    <div style={{display:'flex',gap:8,alignItems:'center'}}>
-      {isWeekend&&<button onClick={()=>setShowWeeklyReview(true)} style={{background:C.blue+'18',border:`1px solid ${C.blue}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.blue}}>📊 Review</button>}
-      <button onClick={()=>setShowBaseline(true)} style={{background:C.purple+'18',border:`1px solid ${C.purple}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:10,color:C.purple}}>⊕ Baseline</button>
-      <Pill color={t.color}>{t.label}</Pill>
+    <div style={{display:'flex',gap:6,alignItems:'center',marginTop:4}}>
+      {isWeekend&&<button onClick={()=>setShowWeeklyReview(true)} style={{background:C.blue+'14',border:`1px solid ${C.blue}28`,borderRadius:20,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.blue,letterSpacing:'0.08em'}}>REVIEW</button>}
+      <button onClick={()=>setShowBaseline(true)} style={{background:C.purple+'14',border:`1px solid ${C.purple}28`,borderRadius:20,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.08em'}}>BASELINE</button>
     </div>
   </div>
 
-  <div style={{padding:'8px 20px 100px',display:'flex',flexDirection:'column',gap:12}}>
-    {needsAuth&&(()=>{
-      const state=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
-      const whoopParams=new URLSearchParams({
-        client_id:import.meta.env.VITE_WHOOP_CLIENT_ID,
-        redirect_uri:'https://f92f5e75-48e4-49f9-8750-2fda08c171f1-00-2nhcglji3kgr.kirk.replit.dev/callback',
-        response_type:'code',
-        scope:'read:recovery read:cycles read:sleep read:body_measurement read:workout read:profile',
-        state,
-      });
-      return <div style={{display:'flex',flexDirection:'column',gap:8}}>
-        <a href={'https://api.prod.whoop.com/oauth/oauth2/auth?'+whoopParams.toString()} target="_blank" style={{display:'block',width:'100%',background:C.green,color:C.bg0,fontFamily:"'Outfit',sans-serif",fontWeight:700,fontSize:15,borderRadius:12,padding:'14px 20px',textAlign:'center',textDecoration:'none',cursor:'pointer',boxSizing:'border-box'}}>Connect WHOOP to see live data</a>
-        <button onClick={refetchWhoop} style={{background:'transparent',border:'none',color:C.text2,fontFamily:"'Outfit',sans-serif",fontSize:13,cursor:'pointer',padding:'4px 0',textAlign:'center'}}>Already connected? Tap to refresh data</button>
-      </div>;
-    })()}
+  <div style={{padding:'16px 20px 100px',display:'flex',flexDirection:'column',gap:14}}>
 
-    {/* WHOOP Card */}
-    <Card glow={t.color}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
-        <div><Label>WHOOP Recovery</Label>
-          <div style={{display:'flex',alignItems:'baseline',gap:4,marginTop:6}}>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:40,fontWeight:500,color:t.color,lineHeight:1}}>{whoop.recovery}</span>
-            <span style={{fontFamily:"'DM Mono',monospace",fontSize:14,color:C.t2}}>/100</span>
+    {/* ── WHOOP RECOVERY HERO CARD ── */}
+    <div style={{
+      background:`linear-gradient(135deg, ${C.bg1} 0%, ${C.bg2} 100%)`,
+      border:`1px solid ${t.color}28`,
+      borderRadius:20,padding:'20px',
+      boxShadow:`0 0 40px ${t.color}10, inset 0 1px 0 rgba(255,255,255,0.05)`,
+      position:'relative',overflow:'hidden',
+    }}>
+      {/* Ambient glow blob */}
+      <div style={{position:'absolute',top:-40,right:-40,width:160,height:160,borderRadius:'50%',background:t.color,opacity:0.04,filter:'blur(40px)',pointerEvents:'none'}}/>
+
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:18}}>
+        {/* Left — ring + score */}
+        <div style={{display:'flex',alignItems:'center',gap:16}}>
+          {/* Mini recovery ring */}
+          <div style={{position:'relative',flexShrink:0}}>
+            <svg width={72} height={72} viewBox="0 0 72 72">
+              <circle cx={36} cy={36} r={28} fill="none" stroke={C.bg4} strokeWidth={5}/>
+              <circle cx={36} cy={36} r={28} fill="none" stroke={t.color} strokeWidth={5}
+                strokeDasharray={2*Math.PI*28}
+                strokeDashoffset={2*Math.PI*28*(1-whoop.recovery/100)}
+                strokeLinecap="round" transform="rotate(-90 36 36)"
+                style={{transition:'stroke-dashoffset 1s ease',filter:`drop-shadow(0 0 6px ${t.color})`}}
+              />
+            </svg>
+            <div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,fontWeight:600,color:t.color}}>{whoop.recovery}</div>
+            </div>
+          </div>
+          <div>
+            <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,letterSpacing:'0.15em',textTransform:'uppercase',marginBottom:4}}>Recovery</div>
+            <div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:800,color:t.color,lineHeight:1}}>{t.label}</div>
+            <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>
+              Tomorrow: <span style={{color:tomorrow.color}}>{tomorrow.label}</span>
+            </div>
           </div>
         </div>
-        <div style={{textAlign:'right'}}>
-          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,maxWidth:150,lineHeight:1.55,marginBottom:6}}>{t.msg}</div>
-          <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>Tomorrow: <span style={{color:tomorrow.color}}>{tomorrow.label} ({tomorrow.score})</span></div>
-        </div>
+        {/* Right — message */}
+        <div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,maxWidth:130,textAlign:'right',lineHeight:1.6,marginTop:2}}>{t.msg}</div>
       </div>
+
+      {/* Metric row */}
       <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8}}>
         {[{l:'HRV',v:whoop.hrv,u:'ms',c:C.green},{l:'RHR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Sleep',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=>(
-          <div key={l} style={{background:C.bg2,borderRadius:10,padding:'10px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,fontWeight:500,color:c,marginTop:4}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div></div>
+          <div key={l} style={{background:'rgba(255,255,255,0.03)',borderRadius:10,padding:'10px 6px',textAlign:'center',border:`1px solid ${C.borderGlass}`}}>
+            <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,letterSpacing:'0.14em',color:C.t2,textTransform:'uppercase',marginBottom:5}}>{l}</div>
+            <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,fontWeight:600,color:c,lineHeight:1}}>
+              {v}<span style={{fontSize:9,color:C.t2,marginLeft:2}}>{u}</span>
+            </div>
+          </div>
         ))}
       </div>
-    </Card>
+    </div>
 
-    {/* Injury flags */}
+    {/* ── INJURY FLAGS ── */}
     {injuryFlags.map(f=>(
-      <Card key={f.exerciseId} glow={C.amber} style={{padding:'12px 16px'}}>
+      <Card key={f.exerciseId} accent={C.amber} style={{padding:'12px 16px'}}>
         <div style={{display:'flex',gap:10,alignItems:'flex-start'}}>
-          <span style={{fontSize:18,flexShrink:0}}>⚠️</span>
-          <div><Label color={C.amber}>Injury Risk Flag</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{f.message}</div></div>
+          <span style={{fontSize:16,flexShrink:0}}>⚠️</span>
+          <div>
+            <Label color={C.amber}>Risk Flag</Label>
+            <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.6}}>{f.message}</div>
+          </div>
         </div>
       </Card>
     ))}
 
-    {/* Recommendation */}
-    <Card>
-      <Label>Recommended Today</Label>
-      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:17,fontWeight:700,color:C.t0,margin:'8px 0 6px'}}>{loading?'—':topNeeds||'All targets on track'}</div>
-      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14}}>
-        {loading?'Loading...':sessions.length===0?'No sessions yet. Tap ⊕ Baseline to seed your starting weights.':'Volume debt from stored training history. Session will target highest-debt muscles.'}
+    {/* ── TODAY'S SESSION CTA ── */}
+    <div style={{
+      background:`linear-gradient(135deg, ${C.bg2} 0%, ${C.bg3} 100%)`,
+      border:`1px solid ${C.borderGlass}`,
+      borderRadius:20,padding:'20px',
+      boxShadow:'inset 0 1px 0 rgba(255,255,255,0.04)',
+    }}>
+      <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,letterSpacing:'0.15em',textTransform:'uppercase',marginBottom:6}}>Focus Today</div>
+      <div style={{fontFamily:"'Syne',sans-serif",fontSize:18,fontWeight:700,color:C.t0,marginBottom:6,letterSpacing:'-0.01em'}}>
+        {loading?'—':topNeeds||'All muscle groups on track'}
       </div>
-      <Btn onClick={()=>setScreen('workout')}>{sessions.length===0?'Start First Session →':'Generate Session →'}</Btn>
-    </Card>
+      <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.65,marginBottom:16}}>
+        {loading?'Loading your history...':sessions.length===0?'No sessions yet — set your baseline to start progressive tracking.':'Volume debt calculated from your actual training history.'}
+      </div>
+      <Btn onClick={()=>setScreen('workout')}>{sessions.length===0?'Start First Session →':`Generate Today's Session →`}</Btn>
+    </div>
 
     {/* Pattern insights */}
     {(patterns.length>0||loadingPatterns)&&(
       <Card>
         <Label color={C.blue}>Pattern Analysis</Label>
-        {loadingPatterns?<div style={{display:'flex',gap:10,alignItems:'center',marginTop:12}}><Spinner size={20}/><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>Analysing your training patterns...</div></div>:(
+        {loadingPatterns?<div style={{display:'flex',gap:10,alignItems:'center',marginTop:12}}><Spinner size={20}/><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2}}>Analysing your training patterns...</div></div>:(
           <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
             {patterns.map((p,i)=>(
               <div key={i} style={{display:'flex',gap:10,alignItems:'flex-start',padding:'10px 12px',background:C.bg2,borderRadius:10}}>
                 <span style={{fontSize:16,flexShrink:0}}>{p.icon||'💡'}</span>
-                <div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0,marginBottom:3}}>{p.title}</div><div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{p.detail}</div></div>
+                <div><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0,marginBottom:3}}>{p.title}</div><div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{p.detail}</div></div>
               </div>
             ))}
           </div>
@@ -1072,12 +1293,26 @@ return(
     {/* Volume status */}
     {!loading&&<Card>
       <div style={{display:'flex',justifyContent:'space-between',marginBottom:14}}><Label>Weekly Volume</Label><Label color={C.t2}>done / target</Label></div>
-      {debt.map(({m,done,target,pct,debt:d})=>(
-        <div key={m} style={{marginBottom:10}}>
-          <div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:pct<25?C.red:pct<60?C.amber:C.green}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{done}/{target}{d>0&&<span style={{color:C.amber}}> −{d}</span>}</span></div>
-          <div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:pct<25?C.red:pct<60?C.amber:C.green,borderRadius:2,transition:'width 0.7s ease'}}/></div>
-        </div>
-      ))}
+      {debt.map(({m,done,target,pct,debt:d})=>{
+        const col=pct<25?C.red:pct<60?C.amber:C.green;
+        const mCol=MUSCLE_COLORS[m]||C.t2;
+        return(
+          <div key={m} style={{marginBottom:12}}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:5}}>
+              <div style={{display:'flex',alignItems:'center',gap:6}}>
+                <div style={{width:6,height:6,borderRadius:'50%',background:mCol,flexShrink:0}}/>
+                <span style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:500,color:C.t0}}>{m}</span>
+              </div>
+              <span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>
+                {done}/{target}{d>0&&<span style={{color:C.amber}}> −{d}</span>}
+              </span>
+            </div>
+            <div style={{height:5,background:C.bg3,borderRadius:3,overflow:'hidden'}}>
+              <div style={{height:'100%',width:`${pct}%`,background:`linear-gradient(90deg,${mCol}88,${col})`,borderRadius:3,transition:'width 0.8s cubic-bezier(.4,0,.2,1)',boxShadow:pct>0?`0 0 8px ${col}44`:undefined}}/>
+            </div>
+          </div>
+        );
+      })}
     </Card>}
 
     {/* Recent sessions */}
@@ -1087,12 +1322,12 @@ return(
         {sessions.slice(0,4).map((s,i)=>(
           <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'9px 12px',background:C.bg2,borderRadius:10}}>
             <div>
-              <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{s.sessionLabel}</div>
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{fmtDate(s.completedAt)} · {s.totalSets} sets{s.feelLabel?` · ${s.feelLabel}`:''}</div>
+              <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{s.sessionLabel}</div>
+              <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{fmtDate(s.completedAt)} · {s.totalSets} sets{s.feelLabel?` · ${s.feelLabel}`:''}</div>
             </div>
             <div style={{display:'flex',alignItems:'center',gap:8}}>
-              {s.rating&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.amber}}>{'⭐'.repeat(s.rating)}</div>}
-              <div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>{s.durationMin}m</div>
+              {s.rating&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.amber}}>{'⭐'.repeat(s.rating)}</div>}
+              <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2}}>{s.durationMin}m</div>
             </div>
           </div>
         ))}
@@ -1104,12 +1339,125 @@ return(
       <div style={{display:'flex',gap:12,alignItems:'center'}}>
         <span style={{fontSize:28}}>📊</span>
         <div style={{flex:1}}>
-          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:4}}>Weekly Review Ready</div>
-          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.55}}>AI-generated summary of your week — what worked, what to focus on, goal progress.</div>
+          <div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:4}}>Weekly Review Ready</div>
+          <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.55}}>AI-generated summary of your week — what worked, what to focus on, goal progress.</div>
         </div>
       </div>
       <Btn onClick={()=>setShowWeeklyReview(true)} variant="blue" style={{marginTop:12}}>View This Week's Review →</Btn>
     </Card>}
+  </div>
+</div>
+
+);
+}
+
+// ═══════════════════════════════════════════════════
+// PERSONAL EXERCISE NOTE MODAL
+// ═══════════════════════════════════════════════════
+function ExerciseNoteModal({exerciseId,exerciseName,onClose}){
+const [note,setNote]=useState(DB.getExNote(exerciseId));
+const save=()=>{DB.saveExNote(exerciseId,note);onClose();};
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',padding:'24px 20px 32px',animation:'slideUpFull 0.3s cubic-bezier(.32,.72,0,1)'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
+<div><Label>Personal Note</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:18,fontWeight:700,color:C.t0,marginTop:4}}>{exerciseName}</div></div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer'}}>×</button>
+</div>
+<textarea
+value={note} onChange={e=>setNote(e.target.value)}
+placeholder={"e.g. Keep elbows tucked on descent. Pause 1s at chest. Drive through heels."}
+rows={4}
+style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'12px 14px',fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t0,width:'100%',outline:'none',lineHeight:1.6,marginBottom:16}}
+/>
+<div style={{display:'flex',gap:10}}>
+<Btn onClick={onClose} variant="ghost" small>Cancel</Btn>
+<Btn onClick={save} small>Save Note</Btn>
+</div>
+</div>
+</div>
+);
+}
+
+// ═══════════════════════════════════════════════════
+// EXERCISE LIBRARY PANEL
+// ═══════════════════════════════════════════════════
+function ExerciseLibraryPanel({session,histories,onAdd,onClose}){
+const [search,setSearch]=useState('');
+const [filter,setFilter]=useState('all'); // all | compound | accessory | isolation | favourites
+const [favourites,setFavourites]=useState(DB.getFavourites());
+
+const currentIds=new Set(session.exercises.map(e=>e.id));
+
+// Determine session muscle focus from existing exercises
+const sessionMuscles=new Set(session.exercises.flatMap(e=>EX[e.id]?.muscles||[]));
+
+// Score relevance — exercises sharing muscles with session score higher
+const score=(id)=>{
+const ex=EX[id];
+if(!ex)return 0;
+const overlap=ex.muscles.filter(m=>sessionMuscles.has(m)).length;
+const isFav=favourites.includes(id)?2:0;
+return overlap*3+isFav;
+};
+
+const filtered=Object.entries(EX)
+.filter(([id])=>!currentIds.has(id))
+.filter(([id,ex])=>{
+if(filter==='favourites')return favourites.includes(id);
+if(filter!=='all')return ex.cat===filter;
+return true;
+})
+.filter(([id,ex])=>!search||ex.name.toLowerCase().includes(search.toLowerCase())||ex.muscles.join(' ').toLowerCase().includes(search.toLowerCase()))
+.sort(([aId],[bId])=>score(bId)-score(aId));
+
+const toggleFav=(id)=>{setFavourites(DB.toggleFavourite(id));};
+
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'88vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+{/* Header */}
+<div style={{padding:'20px 20px 12px',flexShrink:0,borderBottom:`1px solid ${C.border}`}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+<div><Label>Add Exercise</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:4}}>Exercise Library</div></div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer'}}>×</button>
+</div>
+{/* Search */}
+<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by name or muscle..." style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'10px 14px',fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t0,width:'100%',outline:'none',marginBottom:10}}/>
+{/* Filter tabs */}
+<div style={{display:'flex',gap:6,overflowX:'auto',scrollbarWidth:'none'}}>
+{[{id:'all',label:'All'},{id:'favourites',label:'⭐ Saved'},{id:'compound',label:'Compound'},{id:'accessory',label:'Accessory'},{id:'isolation',label:'Isolation'}].map(({id,label})=>(
+<button key={id} onClick={()=>setFilter(id)} style={{background:filter===id?C.green+'20':C.bg2,border:`1px solid ${filter===id?C.green+'55':C.border}`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:filter===id?C.green:C.t2,whiteSpace:'nowrap',flexShrink:0}}>{label}</button>
+))}
+</div>
+</div>
+
+    {/* List */}
+    <div style={{overflowY:'auto',padding:'10px 16px 24px',flex:1}}>
+      {filtered.length===0&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'30px 0'}}>No exercises match this filter</div>}
+      {filtered.map(([id,ex])=>{
+        const h=histories[id]||{};
+        const sug=Engine.suggestWeight(h,ex.cat);
+        const isFav=favourites.includes(id);
+        const isRelevant=ex.muscles.some(m=>sessionMuscles.has(m));
+        return(
+          <div key={id} style={{display:'flex',alignItems:'center',gap:10,padding:'10px 12px',background:C.bg2,borderRadius:12,marginBottom:8,border:`1px solid ${isRelevant?C.green+'22':C.border}`}}>
+            <div style={{flex:1}}>
+              <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:3}}>
+                <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div>
+                {isRelevant&&<div style={{width:6,height:6,borderRadius:'50%',background:C.green,flexShrink:0}}/>}
+              </div>
+              <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>{ex.muscles.join(' · ')} · {ex.cat}</div>
+              {(sug||h.lastWeight)&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green,marginTop:3}}>{sug||h.lastWeight}kg suggested</div>}
+            </div>
+            <button onClick={()=>toggleFav(id)} style={{background:'none',border:'none',cursor:'pointer',fontSize:16,opacity:isFav?1:0.3,padding:'4px',flexShrink:0}}>{isFav?'⭐':'☆'}</button>
+            <button onClick={()=>{onAdd(id);}} style={{background:C.green,border:'none',borderRadius:8,padding:'8px 14px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:11,fontWeight:600,color:C.bg0,flexShrink:0}}>+ Add</button>
+          </div>
+        );
+      })}
+    </div>
   </div>
 </div>
 
@@ -1135,10 +1483,39 @@ const [showTechnique,setShowTechnique]=useState(false);
 const [showShare,setShowShare]=useState(false);
 const [sessionRecord,setSessionRecord]=useState(null);
 const [showRating,setShowRating]=useState(false);
+const [showLibrary,setShowLibrary]=useState(false);
+const [noteExercise,setNoteExercise]=useState(null); // {id,name}
+const [editMode,setEditMode]=useState(false);
 const startRef=useRef(null);
 const t=tier(whoop.recovery);
 
 const swapEx=(atIdx,newId)=>setSession(prev=>{const exs=[...prev.exercises];exs[atIdx]={...EX[newId],id:newId,targetSets:exs[atIdx].targetSets,targetReps:exs[atIdx].targetReps,targetRPE:exs[atIdx].targetRPE,suggestedWeight:Engine.suggestWeight(hist[newId]||{},EX[newId].cat)||EX[newId].def};return{...prev,exercises:exs};});
+
+const removeEx=(atIdx)=>setSession(prev=>({...prev,exercises:prev.exercises.filter((_,i)=>i!==atIdx)}));
+
+const addEx=(id)=>{
+const ex=EX[id];if(!ex)return;
+const h=hist[id]||{};
+const newEx={...ex,id,targetSets:ex.cat==='compound'?4:3,targetReps:ex.reps,targetRPE:ex.rpe,suggestedWeight:Engine.suggestWeight(h,ex.cat)||ex.def,coachNote:null};
+setSession(prev=>{
+const exs=[...prev.exercises];
+// Insert after last compound, before first isolation
+const insertAt=ex.cat==='compound'
+?exs.filter(e=>e.cat==='compound').length
+:ex.cat==='isolation'?exs.length:exs.filter(e=>e.cat!=='isolation').length;
+exs.splice(insertAt,0,newEx);
+return{...prev,exercises:exs};
+});
+if(!hist[id])setHist(p=>({...p,[id]:DB.getEx(id)}));
+setShowLibrary(false);
+};
+
+const adjustSets=(atIdx,delta)=>setSession(prev=>{
+const exs=[...prev.exercises];
+const cur=exs[atIdx].targetSets||4;
+exs[atIdx]={...exs[atIdx],targetSets:Math.max(1,Math.min(8,cur+delta))};
+return{...prev,exercises:exs};
+});
 
 const generate=async()=>{
 setPhase('generating');
@@ -1160,7 +1537,7 @@ const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h
   const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate personalised workout session.
 
 ATHLETE: Advanced, recomp, 84kg ~20% BF
-WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h${whoop.weight!=null?`, Body weight ${whoop.weight}kg`:''}
+WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h
 WEEKLY VOLUME (done/target): ${volCtx}
 EXERCISE HISTORY: ${exCtx}
 EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
@@ -1230,69 +1607,124 @@ DB.saveSess(rec);setSessionRecord(rec);setSession(p=>({...p,_record:rec}));setPh
 const reset=()=>{setPhase('idle');setSession(null);setExIdx(0);setSetIdx(0);setLoggedSets({});setHist({});setSessionRecord(null);};
 
 if(phase==='idle')return(
-<div style={{padding:'24px 20px 100px',animation:'fadeIn 0.3s ease'}}>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginBottom:16}}>Train</div>
+<div style={{padding:'28px 20px 100px',animation:'fadeIn 0.3s ease'}}>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:800,color:C.t0,marginBottom:16,letterSpacing:'-0.02em'}}>Train</div>
 <Card glow={t.color} style={{marginBottom:12}}>
 <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6}}>
 <div style={{width:10,height:10,borderRadius:'50%',background:t.color,boxShadow:`0 0 10px ${t.color}`,animation:'glow 2s ease infinite'}}/>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,color:t.color,fontWeight:600}}>Recovery {whoop.recovery} — {t.label}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:15,color:t.color,fontWeight:600}}>Recovery {whoop.recovery} — {t.label}</div>
 </div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6}}>{t.msg}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6}}>{t.msg}</div>
 </Card>
 <Btn onClick={generate}>Generate Session with AI Coach →</Btn>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,textAlign:'center',marginTop:10,lineHeight:1.8}}>Reads WHOOP · history · volume debt · progression · injury flags</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,textAlign:'center',marginTop:10,lineHeight:1.8}}>Reads WHOOP · history · volume debt · progression · injury flags</div>
 </div>
 );
 
 if(phase==='generating')return(
-<div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'70vh',gap:16}}>
-<Spinner size={40}/>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:600,color:C.t0}}>Building your session...</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',maxWidth:260,lineHeight:1.8}}>Loading history · volume debt · progressive overload · supersets</div>
+<div style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',height:'70vh',gap:20,padding:'0 40px'}}>
+<div style={{position:'relative'}}>
+<Spinner size={48}/>
+<div style={{position:'absolute',inset:0,display:'flex',alignItems:'center',justifyContent:'center'}}>
+<div style={{fontSize:16}}>⚡</div>
+</div>
+</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:18,fontWeight:800,color:C.t0,letterSpacing:'-0.01em'}}>Building your session</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,textAlign:'center',lineHeight:2,letterSpacing:'0.08em'}}>
+WHOOP DATA · TRAINING HISTORY<br/>VOLUME DEBT · PROGRESSIVE OVERLOAD
+</div>
 </div>
 );
 
 if(phase==='overview')return(
 <div style={{padding:'24px 20px 100px',animation:'slideUp 0.3s ease'}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
-<div><Label>{session.sessionLabel}</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Today's Session</div></div>
-<Pill color={t.color}>{whoop.recovery}</Pill>
+{showLibrary&&<ExerciseLibraryPanel session={session} histories={hist} onAdd={addEx} onClose={()=>setShowLibrary(false)}/>}
+{noteExercise&&<ExerciseNoteModal exerciseId={noteExercise.id} exerciseName={noteExercise.name} onClose={()=>setNoteExercise(null)}/>}
+
+  <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:16}}>
+    <div><Label>{session.sessionLabel}</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Today's Session</div></div>
+    <div style={{display:'flex',gap:8,alignItems:'center'}}>
+      <Pill color={t.color}>{whoop.recovery}</Pill>
+    </div>
+  </div>
+
+  <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14,padding:'12px 14px',background:C.bg2,borderRadius:10}}>{session.summary}</div>
+
+  {/* Edit mode toggle */}
+  <div style={{display:'flex',gap:8,marginBottom:14}}>
+    <button onClick={()=>setEditMode(e=>!e)} style={{background:editMode?C.amber+'20':'transparent',border:`1px solid ${editMode?C.amber+'55':C.border}`,borderRadius:8,padding:'7px 14px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:editMode?C.amber:C.t2}}>
+      {editMode?'✓ Done Editing':'✏️ Edit Session'}
+    </button>
+    {editMode&&<button onClick={()=>setShowLibrary(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'7px 14px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green}}>+ Add Exercise</button>}
+  </div>
+
+  <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
+    {session.exercises.map((ex,i)=>{
+      const h=hist[ex.id]||{};
+      const sug=ex.suggestedWeight||Engine.suggestWeight(h,ex.cat)||ex.def;
+      const supersetPair=ex.superset||ex.supersetWith;
+      const personalNote=DB.getExNote(ex.id);
+      return(
+        <div key={`${i}-${ex.id}`} style={{background:C.bg2,border:`1px solid ${editMode?C.amber+'33':supersetPair?C.purple+'44':C.border}`,borderRadius:12,padding:'12px 14px',transition:'border-color 0.2s'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+            <div style={{flex:1}}>
+              <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:4}}>
+                {ex.goal&&<Pill color={C.green} small>{ex.goal}</Pill>}
+                {ex.goalTag&&!ex.goal&&<Pill color={C.green} small>{ex.goalTag}</Pill>}
+                {h.plateau&&<Pill color={C.amber} small>plateau</Pill>}
+                {supersetPair&&<Pill color={C.purple} small>superset ⇄</Pill>}
+              </div>
+              <div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{ex.name}</div>
+              <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles?.join(' · ')}</div>
+              {supersetPair&&EX[supersetPair]&&<div style={{fontFamily:"'Syne',sans-serif",fontSize:11,color:C.purple,marginTop:4}}>Pair with: {EX[supersetPair].name}</div>}
+              {h.plateau&&<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.amber,marginTop:6,lineHeight:1.5}}>💡 {Engine.plateauNote(ex.id)}</div>}
+              {personalNote&&!editMode&&<div style={{fontFamily:"'Syne',sans-serif",fontSize:11,color:C.blue,marginTop:6,padding:'6px 10px',background:C.blue+'14',borderRadius:6,lineHeight:1.5}}>📝 {personalNote}</div>}
+            </div>
+            <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:6,marginLeft:10,flexShrink:0}}>
+              {editMode?(
+                /* EDIT MODE: set adjuster + remove + note */
+                <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:6}}>
+                  {/* Set count adjuster */}
+                  <div style={{display:'flex',alignItems:'center',gap:6}}>
+                    <button onClick={()=>adjustSets(i,-1)} style={{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:6,width:28,height:28,cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:14,color:C.t0,display:'flex',alignItems:'center',justifyContent:'center'}}>−</button>
+                    <div style={{textAlign:'center',minWidth:40}}>
+                      <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:14,color:C.amber}}>{ex.targetSets||4}</div>
+                      <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>sets</div>
+                    </div>
+                    <button onClick={()=>adjustSets(i,1)} style={{background:C.bg3,border:`1px solid ${C.border}`,borderRadius:6,width:28,height:28,cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:14,color:C.t0,display:'flex',alignItems:'center',justifyContent:'center'}}>+</button>
+                  </div>
+                  <button onClick={()=>setNoteExercise({id:ex.id,name:ex.name})} style={{background:C.blue+'18',border:`1px solid ${C.blue}44`,borderRadius:6,padding:'4px 10px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.blue}}>
+                    {DB.getExNote(ex.id)?'✏️ note':'+ note'}
+                  </button>
+                  <button onClick={()=>removeEx(i)} style={{background:C.red+'18',border:`1px solid ${C.red}44`,borderRadius:6,padding:'4px 10px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.red}}>remove</button>
+                </div>
+              ):(
+                /* NORMAL MODE: weight + swap */
+                <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
+                  <div style={{textAlign:'right'}}>
+                    <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:C.green}}>{sug}kg</div>
+                    <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>{ex.targetSets||4}×{ex.targetReps||ex.reps} @{ex.targetRPE||ex.rpe}</div>
+                    {h.lastWeight&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>last: {h.lastWeight}kg</div>}
+                  </div>
+                  <ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapEx(i,newId)}/>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+
+  {/* Exercise count + summary */}
+  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,textAlign:'center',marginBottom:14}}>
+    {session.exercises.length} exercises · est. {session.exercises.reduce((a,e)=>{const sets=e.targetSets||4;const rest=Engine.rest(e.cat,e.targetRPE||8,whoop.recovery);return a+(sets*((e.targetReps||5)*4+rest));},0)/60|0} min
+  </div>
+
+  <Btn onClick={()=>setPhase('warmup')}>View Warm-Up & Start →</Btn>
+  <Btn onClick={()=>setPhase('active')} variant="ghost" style={{marginTop:8}}>Skip to Working Sets</Btn>
 </div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:16,padding:'12px 14px',background:C.bg2,borderRadius:10}}>{session.summary}</div>
-<div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
-{session.exercises.map((ex,i)=>{
-const h=hist[ex.id]||{};const sug=ex.suggestedWeight||Engine.suggestWeight(h,ex.cat)||ex.def;
-const supersetPair=ex.superset||ex.supersetWith;
-return(
-<div key={`${i}-${ex.id}`} style={{background:C.bg2,border:`1px solid ${supersetPair?C.purple+'44':C.border}`,borderRadius:12,padding:'12px 14px'}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-<div style={{flex:1}}>
-<div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:4}}>
-{ex.goal&&<Pill color={C.green} small>{ex.goal}</Pill>}
-{h.plateau&&<Pill color={C.amber} small>plateau</Pill>}
-{supersetPair&&<Pill color={C.purple} small>superset ⇄</Pill>}
-</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{ex.name}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles?.join(' · ')}</div>
-{supersetPair&&EX[supersetPair]&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:11,color:C.purple,marginTop:4}}>Pair with: {EX[supersetPair].name}</div>}
-{h.plateau&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.amber,marginTop:6,lineHeight:1.5}}>💡 {Engine.plateauNote(ex.id)}</div>}
-</div>
-<div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8,marginLeft:10,flexShrink:0}}>
-<div style={{textAlign:'right'}}>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:C.green}}>{sug}kg</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{ex.targetSets||4}×{ex.targetReps||ex.reps} @{ex.targetRPE||ex.rpe}</div>
-{h.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>last: {h.lastWeight}kg</div>}
-</div>
-<ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapEx(i,newId)}/>
-</div>
-</div>
-</div>
-);
-})}
-</div>
-<Btn onClick={()=>setPhase('warmup')}>View Warm-Up & Start →</Btn>
-<Btn onClick={()=>setPhase('active')} variant="ghost" style={{marginTop:8}}>Skip to Working Sets</Btn>
-</div>
+
 );
 
 if(phase==='warmup')return<WarmupScreen exercises={session.exercises} onComplete={()=>setPhase('active')}/>;
@@ -1305,7 +1737,7 @@ return(
 <div style={{padding:'20px 0 100px'}}>
 {pr&&<PRCelebration pr={pr} onDismiss={()=>setPR(null)}/>}
 <RestTimer totalSeconds={restSecs} exerciseName={ex?.name||''} progressionNote={progressionNote} coachNote={betweenSetNote} onDone={handleRestDone} onSkip={handleRestDone}/>
-{nextEx&&<div style={{padding:'0 18px'}}><Card><Label color={C.t2}>Up Next</Label><div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:C.t0,marginTop:6}}>{nextEx.name} — Set {nextSet}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t2,marginTop:4}}>{nextEx.suggestedWeight||nextEx.def}kg × {nextEx.targetReps||nextEx.reps} @ RPE {nextEx.targetRPE||nextEx.rpe}</div>{nextEx.superset&&EX[nextEx.superset]&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.purple,marginTop:4}}>⇄ Superset with {EX[nextEx.superset].name}</div>}</Card></div>}
+{nextEx&&<div style={{padding:'0 18px'}}><Card><Label color={C.t2}>Up Next</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:C.t0,marginTop:6}}>{nextEx.name} — Set {nextSet}</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.t2,marginTop:4}}>{nextEx.suggestedWeight||nextEx.def}kg × {nextEx.targetReps||nextEx.reps} @ RPE {nextEx.targetRPE||nextEx.rpe}</div>{nextEx.superset&&EX[nextEx.superset]&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.purple,marginTop:4}}>⇄ Superset with {EX[nextEx.superset].name}</div>}</Card></div>}
 </div>
 );
 }
@@ -1318,12 +1750,12 @@ return(
 <div style={{padding:'28px 20px 100px',animation:'slideUp 0.4s ease'}}>
 <div style={{textAlign:'center',marginBottom:24}}>
 <div style={{fontSize:52,marginBottom:10}}>🏁</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:28,fontWeight:800,color:C.green}}>Session Complete</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,marginTop:6,letterSpacing:'0.12em'}}>{session.sessionLabel?.toUpperCase()} · SAVED</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:32,fontWeight:800,color:C.green,letterSpacing:'-0.02em'}}>Session Complete</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,marginTop:6,letterSpacing:'0.12em'}}>{session.sessionLabel?.toUpperCase()} · SAVED</div>
 </div>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:16}}>
 {[{l:'Sets',v:rec?.totalSets||0},{l:'Volume',v:`${Math.round((rec?.totalVolume||0)/1000)}k`,u:'kg'},{l:'Duration',v:rec?.durationMin||0,u:'min'}].map(({l,v,u})=>(
-<Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:C.green,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></Card>
+<Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:22,color:C.green,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></Card>
 ))}
 </div>
 <div style={{display:'flex',gap:10,marginBottom:14}}>
@@ -1346,11 +1778,12 @@ return(
 {pr&&<PRCelebration pr={pr} onDismiss={()=>setPR(null)}/>}
 {showRPE&&<RPEModal onClose={()=>setShowRPE(false)}/>}
 {showTechnique&&<TechniquePanel exerciseId={ex.id} exerciseName={ex.name} onClose={()=>setShowTechnique(false)}/>}
+{noteExercise&&<ExerciseNoteModal exerciseId={noteExercise.id} exerciseName={noteExercise.name} onClose={()=>setNoteExercise(null)}/>}
 <div style={{padding:'16px 18px 0'}}>
 <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><Label>{session.sessionLabel}</Label><Pill color={t.color}>{whoop.recovery}</Pill></div>
-<div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:12}}><div style={{height:'100%',width:`${progressPct}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
+<div style={{height:2,background:C.bg3,borderRadius:1,overflow:'hidden',marginBottom:12}}><div style={{height:'100%',width:`${progressPct}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:1,boxShadow:`0 0 8px ${C.green}88`}}/></div>
 <div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:10,scrollbarWidth:'none'}}>
-{session.exercises.map((e,i)=><div key={i} style={{background:i===exIdx?C.green+'20':i<exIdx?C.bg3:C.bg2,border:`1px solid ${i===exIdx?C.green+'55':C.border}`,borderRadius:6,padding:'4px 10px',flexShrink:0}}><span style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:i===exIdx?C.green:C.t2}}>{i<exIdx?'✓ ':''}{e.name.split(' ').slice(-1)[0]}</span></div>)}
+{session.exercises.map((e,i)=><div key={i} style={{background:i===exIdx?C.green+'20':i<exIdx?C.bg3:C.bg2,border:`1px solid ${i===exIdx?C.green+'55':C.border}`,borderRadius:6,padding:'4px 10px',flexShrink:0}}><span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:i===exIdx?C.green:C.t2}}>{i<exIdx?'✓ ':''}{e.name.split(' ').slice(-1)[0]}</span></div>)}
 </div>
 </div>
 <div style={{padding:'0 18px 10px'}}>
@@ -1361,27 +1794,35 @@ return(
 {ex.goal&&<Pill color={C.green}>{ex.goal}</Pill>}
 {ex.superset&&<Pill color={C.purple} small>superset ⇄</Pill>}
 </div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0}}>{ex.name}</div>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{ex.muscles?.join(' · ')}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:21,fontWeight:800,color:C.t0,letterSpacing:'-0.01em'}}>{ex.name}</div>
+<div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:4}}>
+{ex.muscles?.map(m=><span key={m} style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:MUSCLE_COLORS[m]||C.t2,background:(MUSCLE_COLORS[m]||C.t2)+'14',borderRadius:10,padding:'2px 7px',letterSpacing:'0.06em'}}>{m}</span>)}
+</div>
 </div>
 <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
 <div style={{textAlign:'right'}}>
 <Label>Set</Label>
-<div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{setIdx+1}<span style={{fontSize:14,color:C.t2}}>/{ex.targetSets}</span></div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{setIdx+1}<span style={{fontSize:14,color:C.t2}}>/{ex.targetSets}</span></div>
 </div>
 <ExerciseSwapper exerciseId={ex.id} histories={hist} onSwap={newId=>swapEx(exIdx,newId)}/>
 </div>
 </div>
 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
 {[{l:'Suggested',v:`${ex.suggestedWeight||ex.def}kg`,c:C.green},{l:'Target Reps',v:ex.targetReps||ex.reps,c:C.t0},{l:'Target RPE',v:ex.targetRPE||ex.rpe,c:C.amber}].map(({l,v,c})=>(
-<div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
+<div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
 ))}
 </div>
-{exHistory.lastWeight&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {exHistory.lastWeight}kg × {exHistory.lastReps} @ RPE {exHistory.lastRPE} · e1RM {Engine.e1rm(exHistory.lastWeight,exHistory.lastReps||ex.reps)}kg</div>}
+{exHistory.lastWeight&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {exHistory.lastWeight}kg × {exHistory.lastReps} @ RPE {exHistory.lastRPE} · e1RM {Engine.e1rm(exHistory.lastWeight,exHistory.lastReps||ex.reps)}kg</div>}
 </Card>
 <div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
 <Label color={C.blue}>Coach</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{ex.coachNote||'Controlled eccentric. Full range of motion every rep.'}</div>
+<button onClick={()=>setNoteExercise({id:ex.id,name:ex.name})} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:6,padding:'3px 8px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>
+{DB.getExNote(ex.id)?'✏️ my note':'+ my note'}
+</button>
+</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.5}}>{ex.coachNote||'Controlled eccentric. Full range of motion every rep.'}</div>
+{DB.getExNote(ex.id)&&<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.blue,marginTop:8,padding:'6px 10px',background:C.blue+'14',borderRadius:6,lineHeight:1.5}}>📝 {DB.getExNote(ex.id)}</div>}
 </div>
 </div>
 <SetLogger exercise={ex} history={exHistory} setNum={setIdx+1} totalSets={ex.targetSets} onLog={handleLogSet} onShowRPE={()=>setShowRPE(true)} onShowTechnique={()=>setShowTechnique(true)}/>
@@ -1422,7 +1863,7 @@ created:new Date().toISOString(),
 onSave(g);
 };
 
-const inputStyle={background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'12px 14px',fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,width:'100%',outline:'none'};
+const inputStyle={background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'12px 14px',fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t0,width:'100%',outline:'none'};
 
 return(
 <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
@@ -1433,7 +1874,7 @@ return(
     <div style={{padding:'20px 20px 12px',display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexShrink:0,borderBottom:`1px solid ${C.border}`}}>
       <div>
         <Label>New Goal</Label>
-        <div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>
+        <div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>
           {step==='type'?'What kind of goal?':step==='template'?'Choose a target':step==='custom'?'Custom goal':'Confirm goal'}
         </div>
       </div>
@@ -1455,8 +1896,8 @@ return(
             <button key={type} onClick={()=>{setSelected(type);setStep(type==='custom'?'custom':'template');}} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:14,padding:'16px',cursor:'pointer',textAlign:'left',display:'flex',gap:14,alignItems:'center',transition:'all 0.15s'}}>
               <span style={{fontSize:28,flexShrink:0}}>{icon}</span>
               <div>
-                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{label}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{desc}</div>
+                <div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{label}</div>
+                <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>{desc}</div>
               </div>
             </button>
           ))}
@@ -1466,18 +1907,18 @@ return(
       {/* STEP 2 — Pick template */}
       {step==='template'&&(
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
-          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginBottom:6,lineHeight:1.6}}>Select a preset goal — you can customise the target value after selecting.</div>
+          <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginBottom:6,lineHeight:1.6}}>Select a preset goal — you can customise the target value after selecting.</div>
           {GOAL_TEMPLATES.filter(t=>t.type===selected).map(t=>(
             <button key={t.id} onClick={()=>{setSelected(t);setStep('confirm');}} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:14,padding:'16px',cursor:'pointer',textAlign:'left',display:'flex',alignItems:'center',gap:14,transition:'all 0.15s'}}>
               <span style={{fontSize:28,flexShrink:0}}>{t.emoji}</span>
               <div style={{flex:1}}>
-                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{t.title}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>Target: {t.targetValue} {t.unit}{t.gated?` · 🔒 ${t.gateLabel}`:''}</div>
-                {t.accessoryIds?.length>0&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Accessories: {t.accessoryIds.slice(0,3).map(id=>EX[id]?.name).filter(Boolean).join(', ')}</div>}
+                <div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:3}}>{t.title}</div>
+                <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>Target: {t.targetValue} {t.unit}{t.gated?` · 🔒 ${t.gateLabel}`:''}</div>
+                {t.accessoryIds?.length>0&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Accessories: {t.accessoryIds.slice(0,3).map(id=>EX[id]?.name).filter(Boolean).join(', ')}</div>}
               </div>
             </button>
           ))}
-          <button onClick={()=>setStep('custom')} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:14,padding:'14px',cursor:'pointer',textAlign:'center',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2}}>Or define a custom target instead</button>
+          <button onClick={()=>setStep('custom')} style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:14,padding:'14px',cursor:'pointer',textAlign:'center',fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2}}>Or define a custom target instead</button>
           <Btn onClick={()=>setStep('type')} variant="ghost" small>← Back</Btn>
         </div>
       )}
@@ -1519,15 +1960,15 @@ return(
             <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
               <span style={{fontSize:28}}>{selected.emoji}</span>
               <div>
-                <div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:700,color:C.t0}}>{selected.title}</div>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.green,marginTop:2}}>Target: {selected.targetValue} {selected.unit}</div>
+                <div style={{fontFamily:"'Syne',sans-serif",fontSize:16,fontWeight:700,color:C.t0}}>{selected.title}</div>
+                <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green,marginTop:2}}>Target: {selected.targetValue} {selected.unit}</div>
               </div>
             </div>
-            {selected.gated&&<div style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:8,padding:'8px 10px',marginBottom:8}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.amber}}>🔒 {selected.gateLabel}</div></div>}
+            {selected.gated&&<div style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:8,padding:'8px 10px',marginBottom:8}}><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.amber}}>🔒 {selected.gateLabel}</div></div>}
             {selected.exerciseId&&GOAL_EXERCISE_CHAINS[selected.exerciseId]&&(
               <div>
                 <Label color={C.t2}>Programme will include</Label>
-                <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t1,marginTop:6,lineHeight:1.7}}>
+                <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t1,marginTop:6,lineHeight:1.7}}>
                   Primary: <span style={{color:C.green}}>{EX[selected.exerciseId]?.name}</span><br/>
                   Accessories: {GOAL_EXERCISE_CHAINS[selected.exerciseId]?.accessories?.slice(0,4).map(id=>EX[id]?.name).filter(Boolean).join(', ')}
                 </div>
@@ -1542,10 +1983,10 @@ return(
               {[1,2,3].map(p=>(
                 <button key={p} onClick={()=>setPriority(p)} style={{background:priority===p?C.green+'18':'transparent',border:`1px solid ${priority===p?C.green+'55':C.border}`,borderRadius:10,padding:'12px 14px',cursor:'pointer',textAlign:'left',transition:'all 0.15s'}}>
                   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-                    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,fontWeight:600,color:priority===p?C.green:C.t0}}>Priority {p}</div>
+                    <div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:priority===p?C.green:C.t0}}>Priority {p}</div>
                     {priority===p&&<div style={{width:8,height:8,borderRadius:'50%',background:C.green}}/>}
                   </div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{PRIORITY_LABELS[p]}</div>
+                  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{PRIORITY_LABELS[p]}</div>
                 </button>
               ))}
             </div>
@@ -1640,10 +2081,10 @@ return(
 {showCreate&&<GoalCreationModal onSave={saveGoal} onClose={()=>setShowCreate(false)}/>}
 
   <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
-    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0}}>Goals</div>
-    <button onClick={()=>setShowCreate(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'7px 14px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ New Goal</button>
+    <div style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:800,color:C.t0,letterSpacing:'-0.02em'}}>Goals</div>
+    <button onClick={()=>setShowCreate(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'7px 14px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.green}}>+ New Goal</button>
   </div>
-  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:20}}>
+  <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:20}}>
     Active goals drive your programme. Priority 1 goals appear in every session. Tap a goal to see progression and trajectory.
   </div>
 
@@ -1662,7 +2103,7 @@ return(
                 <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:6}}>
                   <span style={{fontSize:22}}>{g.emoji}</span>
                   <div style={{flex:1}}>
-                    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:700,color:C.t0}}>{g.title}</div>
+                    <div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:700,color:C.t0}}>{g.title}</div>
                     <div style={{display:'flex',gap:6,marginTop:3,flexWrap:'wrap'}}>
                       <Pill color={priorityColor} small>P{g.priority}</Pill>
                       {g.exerciseId&&EX[g.exerciseId]&&<Pill color={C.t2} small>{EX[g.exerciseId].name}</Pill>}
@@ -1670,26 +2111,26 @@ return(
                   </div>
                 </div>
                 {g.gated&&gatePct!==null&&<div style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:8,padding:'8px 10px',marginBottom:8}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.amber}}>🔒 {g.gateLabel}</div>
+                  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.amber}}>🔒 {g.gateLabel}</div>
                   <div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:`${gatePct}%`,background:C.amber,borderRadius:2}}/></div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Gate progress: {gatePct}%</div>
+                  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:3}}>Gate progress: {gatePct}%</div>
                 </div>}
-                {note&&<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.amber,marginBottom:8,lineHeight:1.5}}>{note}</div>}
+                {note&&<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.amber,marginBottom:8,lineHeight:1.5}}>{note}</div>}
                 <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.t1}}>
+                  <span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.t1}}>
                     {current} <span style={{color:C.t2}}>→ {g.targetValue} {g.unit}</span>
                   </span>
-                  <span style={{fontFamily:"'DM Mono',monospace",fontSize:12,color:C.green}}>{pct}%</span>
+                  <span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.green}}>{pct}%</span>
                 </div>
                 <div style={{height:5,background:C.bg2,borderRadius:3,overflow:'hidden'}}>
                   <div style={{height:'100%',width:`${pct}%`,background:`linear-gradient(90deg,${priorityColor},${C.blue})`,borderRadius:3,transition:'width 0.7s ease'}}/>
                 </div>
-                {projection&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>
+                {projection&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>
                   📈 ETA: <span style={{color:C.green}}>{projection.targetDate}</span> · +{projection.avgGainPerSession} {g.unit}/session avg
                 </div>}
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:6,marginLeft:10}}>
-                <button onClick={e=>{e.stopPropagation();toggleStatus(g.id);}} style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:6,padding:'4px 8px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:9,color:C.amber}}>pause</button>
+                <button onClick={e=>{e.stopPropagation();toggleStatus(g.id);}} style={{background:C.amber+'18',border:`1px solid ${C.amber}33`,borderRadius:6,padding:'4px 8px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.amber}}>pause</button>
                 <button onClick={e=>{e.stopPropagation();removeGoal(g.id);}} style={{background:'none',border:'none',color:C.t2,cursor:'pointer',fontSize:16,lineHeight:1,padding:'4px 8px'}}>×</button>
               </div>
             </div>
@@ -1702,31 +2143,31 @@ return(
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={[...history,...(projection?Array.from({length:4},(_,i)=>({value:parseFloat(history[history.length-1]?.value||0)+parseFloat(projection.avgGainPerSession||0)*(i+1),date:null,projected:true})):[])].slice(-12)}>
                       <defs><linearGradient id={`gl${g.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={priorityColor} stopOpacity={0.3}/><stop offset="95%" stopColor={priorityColor} stopOpacity={0}/></linearGradient></defs>
-                      <XAxis dataKey="date" tickFormatter={d=>d?fmtDate(d):''} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/>
-                      <YAxis tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={28}/>
+                      <XAxis dataKey="date" tickFormatter={d=>d?fmtDate(d):''} tick={{fill:C.t2,fontSize:9,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false}/>
+                      <YAxis tick={{fill:C.t2,fontSize:9,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={28}/>
                       <ReferenceLine y={g.targetValue} stroke={C.amber} strokeDasharray="4 2"/>
-                      <Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/>
+                      <Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'JetBrains Mono',fontSize:11}}/>
                       <Area type="monotone" dataKey="value" stroke={priorityColor} strokeWidth={2} fill={`url(#gl${g.id})`} dot={p=>p.payload.projected?false:{fill:priorityColor,r:3}} name={g.unit}/>
                     </AreaChart>
                   </ResponsiveContainer>
                 </div>
                 {projection&&<div style={{background:C.green+'14',border:`1px solid ${C.green}33`,borderRadius:8,padding:'10px 12px',marginTop:10}}>
-                  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.green,fontWeight:600,marginBottom:4}}>🎯 On track — target by {projection.targetDate}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2}}>{projection.sessionsNeeded} sessions needed · {projection.avgGainPerSession} {g.unit}/session avg</div>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.green,fontWeight:600,marginBottom:4}}>🎯 On track — target by {projection.targetDate}</div>
+                  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>{projection.sessionsNeeded} sessions needed · {projection.avgGainPerSession} {g.unit}/session avg</div>
                 </div>}
-              </>):<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'14px 0'}}>Log sessions to build progression chart</div>}
+              </>):<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'14px 0'}}>Log sessions to build progression chart</div>}
 
               {/* Programme track */}
               {g.exerciseId&&GOAL_EXERCISE_CHAINS[g.exerciseId]&&<div style={{marginTop:14}}>
                 <Label color={C.t1}>Programme Track</Label>
                 <div style={{background:C.bg2,borderRadius:10,padding:'12px 14px',marginTop:8}}>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:6}}>PRIMARY LIFT</div>
-                  <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.green,fontWeight:600,marginBottom:10}}>{EX[g.exerciseId]?.name}</div>
-                  <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginBottom:6}}>ACCESSORY CHAIN</div>
+                  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginBottom:6}}>PRIMARY LIFT</div>
+                  <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.green,fontWeight:600,marginBottom:10}}>{EX[g.exerciseId]?.name}</div>
+                  <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginBottom:6}}>ACCESSORY CHAIN</div>
                   <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
                     {(g.accessoryIds?.length>0?g.accessoryIds:GOAL_EXERCISE_CHAINS[g.exerciseId]?.accessories||[]).map(id=>EX[id]&&(
                       <div key={id} style={{background:C.bg3,borderRadius:6,padding:'4px 8px'}}>
-                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t1}}>{EX[id].name}</span>
+                        <span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t1}}>{EX[id].name}</span>
                       </div>
                     ))}
                   </div>
@@ -1747,10 +2188,10 @@ return(
         <div key={g.id} style={{background:C.bg1,border:`1px solid ${C.border}`,borderRadius:12,padding:'12px 14px',opacity:0.6,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
           <div style={{display:'flex',alignItems:'center',gap:8}}>
             <span style={{fontSize:18}}>{g.emoji}</span>
-            <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1}}>{g.title}</div>
+            <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1}}>{g.title}</div>
           </div>
           <div style={{display:'flex',gap:8}}>
-            <button onClick={()=>toggleStatus(g.id)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:6,padding:'4px 10px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:9,color:C.green}}>resume</button>
+            <button onClick={()=>toggleStatus(g.id)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:6,padding:'4px 10px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.green}}>resume</button>
             <button onClick={()=>removeGoal(g.id)} style={{background:'none',border:'none',color:C.t2,cursor:'pointer',fontSize:16}}>×</button>
           </div>
         </div>
@@ -1760,8 +2201,8 @@ return(
 
   {goals.length===0&&<div style={{textAlign:'center',padding:'40px 20px'}}>
     <div style={{fontSize:40,marginBottom:12}}>🎯</div>
-    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:16,fontWeight:600,color:C.t0,marginBottom:8}}>No goals yet</div>
-    <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:20}}>Set a goal and the coach will build your programme around achieving it.</div>
+    <div style={{fontFamily:"'Syne',sans-serif",fontSize:16,fontWeight:600,color:C.t0,marginBottom:8}}>No goals yet</div>
+    <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:20}}>Set a goal and the coach will build your programme around achieving it.</div>
     <Btn onClick={()=>setShowCreate(true)}>Set Your First Goal →</Btn>
   </div>}
 </div>
@@ -1793,9 +2234,9 @@ const TABS_A=[{id:'heatmap',label:'Muscles'},{id:'consistency',label:'Streak'},{
 
 return(
 <div style={{padding:'24px 20px 100px',animation:'fadeIn 0.3s ease'}}>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:26,fontWeight:700,color:C.t0,marginBottom:16}}>Analytics</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:800,color:C.t0,marginBottom:16,letterSpacing:'-0.02em'}}>Analytics</div>
 <div style={{display:'flex',gap:6,marginBottom:18,overflowX:'auto',scrollbarWidth:'none'}}>
-{TABS_A.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{background:tab===t.id?C.green+'20':C.bg2,border:`1px solid ${tab===t.id?C.green+'55':C.border}`,borderRadius:8,padding:'8px 14px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:tab===t.id?C.green:C.t2,whiteSpace:'nowrap',flexShrink:0}}>{t.label}</button>)}
+{TABS_A.map(t=><button key={t.id} onClick={()=>setTab(t.id)} style={{background:tab===t.id?C.green+'20':C.bg2,border:`1px solid ${tab===t.id?C.green+'55':C.border}`,borderRadius:8,padding:'8px 14px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:tab===t.id?C.green:C.t2,whiteSpace:'nowrap',flexShrink:0}}>{t.label}</button>)}
 </div>
 
   {loading?<div style={{display:'flex',justifyContent:'center',padding:40}}><Spinner/></div>:(<>
@@ -1805,7 +2246,7 @@ return(
     <Card><Label>Volume Status</Label><div style={{display:'flex',flexDirection:'column',gap:10,marginTop:12}}>
       {Object.entries(MUSCLE_TARGETS).sort((a,b)=>{const pa=(vol[a[0]]||0)/a[1];const pb=(vol[b[0]]||0)/b[1];return pa-pb;}).map(([m,target])=>{
         const done=vol[m]||0,pct=Math.min(100,Math.round((done/target)*100)),col=pct<25?C.red:pct<60?C.amber:C.green;
-        return<div key={m}><div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t0}}>{m}</span><span style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:col}}>{done}/{target} sets</span></div><div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:col,borderRadius:2}}/></div></div>;
+        return<div key={m}><div style={{display:'flex',justifyContent:'space-between',marginBottom:4}}><span style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t0}}>{m}</span><span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:col}}>{done}/{target} sets</span></div><div style={{height:4,background:C.bg2,borderRadius:2,overflow:'hidden'}}><div style={{height:'100%',width:`${pct}%`,background:col,borderRadius:2}}/></div></div>;
       })}
     </div></Card>
   </div>}
@@ -1814,7 +2255,7 @@ return(
     <Card><ConsistencyHeatmap sessions={sessions}/></Card>
     <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
       {[{l:'Total Sessions',v:sessions.length,c:C.green},{l:'This Week',v:sessions.filter(s=>new Date(s.completedAt).getTime()>Date.now()-WEEK_MS).length,c:C.blue},{l:'Avg Duration',v:sessions.length?Math.round(sessions.reduce((a,s)=>a+s.durationMin,0)/sessions.length):0,u:'min',c:C.amber},{l:'Total Volume',v:sessions.length?`${Math.round(sessions.reduce((a,s)=>a+s.totalVolume,0)/1000)}k`:0,u:'kg',c:C.purple}].map(({l,v,u,c})=>(
-        <Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></Card>
+        <Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></Card>
       ))}
     </div>
   </div>}
@@ -1822,17 +2263,17 @@ return(
   {tab==='strength'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
     <Card>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:14}}>
-        <div><Label>Bench Press — Best e1RM</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,fontWeight:500,color:C.green,marginTop:6,lineHeight:1}}>{hist.bench_press?.bestE1RM?Math.round(hist.bench_press.bestE1RM):'—'}<span style={{fontSize:14,color:C.t2}}>kg</span></div></div>
-        <div style={{textAlign:'right'}}><Pill color={C.green}>Goal: 100kg</Pill><div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>{hist.bench_press?.sessionCount||0} sets logged</div></div>
+        <div><Label>Bench Press — Best e1RM</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:38,fontWeight:500,color:C.green,marginTop:6,lineHeight:1}}>{hist.bench_press?.bestE1RM?Math.round(hist.bench_press.bestE1RM):'—'}<span style={{fontSize:14,color:C.t2}}>kg</span></div></div>
+        <div style={{textAlign:'right'}}><Pill color={C.green}>Goal: 100kg</Pill><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:6}}>{hist.bench_press?.sessionCount||0} sets logged</div></div>
       </div>
-      {benchChart.length>1?<div style={{height:150}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={benchChart}><defs><linearGradient id="bc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.25}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={30}/><ReferenceLine y={100} stroke={C.amber} strokeDasharray="4 2"/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2.5} fill="url(#bc)" dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log bench sets to build this chart</div>}
+      {benchChart.length>1?<div style={{height:150}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={benchChart}><defs><linearGradient id="bc" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.25}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={30}/><ReferenceLine y={100} stroke={C.amber} strokeDasharray="4 2"/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'JetBrains Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2.5} fill="url(#bc)" dot={{fill:C.green,r:3}} name="e1RM (kg)"/></AreaChart></ResponsiveContainer></div>:<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log bench sets to build this chart</div>}
     </Card>
-    <Card><Label>Session Volume Trend</Label>{volChart.length>1?<div style={{height:130,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><BarChart data={volChart}><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Bar dataKey="v" radius={[4,4,0,0]} fill={C.blue} opacity={0.85} name="Volume (k kg)"/></BarChart></ResponsiveContainer></div>:<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log sessions to see trend</div>}</Card>
+    <Card><Label>Session Volume Trend</Label>{volChart.length>1?<div style={{height:130,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><BarChart data={volChart}><XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false}/><YAxis tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'JetBrains Mono',fontSize:12}}/><Bar dataKey="v" radius={[4,4,0,0]} fill={C.blue} opacity={0.85} name="Volume (k kg)"/></BarChart></ResponsiveContainer></div>:<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Log sessions to see trend</div>}</Card>
   </div>}
 
   {tab==='recovery'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-    <Card glow={C.green}><Label>7-Day HRV</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{whoop.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div><div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div></Card>
-    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>{[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber},...(whoop.weight!=null?[{l:'Body Weight',v:whoop.weight,u:'kg',c:C.green}]:[])].map(({l,v,u,c})=><Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>)}</div>
+    <Card glow={C.green}><Label>7-Day HRV</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:38,color:C.green,margin:'8px 0',lineHeight:1}}>{whoop.hrv}<span style={{fontSize:14,color:C.t2}}>ms</span></div><div style={{height:120}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={hrvData}><defs><linearGradient id="hrv" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={C.green} stopOpacity={0.3}/><stop offset="95%" stopColor={C.green} stopOpacity={0}/></linearGradient></defs><XAxis dataKey="d" tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false}/><YAxis domain={[50,80]} tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'JetBrains Mono',fontSize:12}}/><Area type="monotone" dataKey="v" stroke={C.green} strokeWidth={2} fill="url(#hrv)" dot={{fill:C.green,r:3}} name="HRV (ms)"/></AreaChart></ResponsiveContainer></div></Card>
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>{[{l:'Sleep Score',v:whoop.sleepScore,u:'/100',c:C.purple},{l:'Sleep Hours',v:whoop.sleepHours,u:'h',c:C.purple},{l:'Resting HR',v:whoop.restingHR,u:'bpm',c:C.blue},{l:'Strain',v:whoop.strain,u:'',c:C.amber}].map(({l,v,u,c})=><Card key={l} style={{textAlign:'center',padding:'14px 8px'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:22,color:c,marginTop:8}}>{v}<span style={{fontSize:10,color:C.t2}}>{u}</span></div></Card>)}</div>
   </div>}
 
   {tab==='feel'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
@@ -1842,9 +2283,9 @@ return(
         <div style={{height:130,marginTop:12}}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={feelData}>
-              <XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/>
-              <YAxis domain={[0,5]} tick={{fill:C.t2,fontSize:10,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={20}/>
-              <Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:12}}/>
+              <XAxis dataKey="w" tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false}/>
+              <YAxis domain={[0,5]} tick={{fill:C.t2,fontSize:10,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={20}/>
+              <Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'JetBrains Mono',fontSize:12}}/>
               <Bar dataKey="feel" radius={[4,4,0,0]} name="Energy Level">
                 {feelData.map((d,i)=>{const c=d.feel>=4?C.green:d.feel>=3?C.amber:C.red;return<rect key={i} fill={c}/>;})}
               </Bar>
@@ -1852,23 +2293,23 @@ return(
           </ResponsiveContainer>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8,marginTop:12}}>
-          {[{l:'Avg Feel',v:(feelData.reduce((a,s)=>a+s.feel,0)/feelData.length).toFixed(1),u:'/5',c:C.green},{l:'Avg Rating',v:(feelData.filter(s=>s.rating).reduce((a,s)=>a+s.rating,0)/feelData.filter(s=>s.rating).length||0).toFixed(1),u:'⭐',c:C.amber},{l:'Great Days',v:feelData.filter(s=>s.feel>=4).length,c:C.blue}].map(({l,v,u,c})=><div key={l} style={{background:C.bg2,borderRadius:10,padding:'12px 8px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:20,color:c,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></div>)}
+          {[{l:'Avg Feel',v:(feelData.reduce((a,s)=>a+s.feel,0)/feelData.length).toFixed(1),u:'/5',c:C.green},{l:'Avg Rating',v:(feelData.filter(s=>s.rating).reduce((a,s)=>a+s.rating,0)/feelData.filter(s=>s.rating).length||0).toFixed(1),u:'⭐',c:C.amber},{l:'Great Days',v:feelData.filter(s=>s.feel>=4).length,c:C.blue}].map(({l,v,u,c})=><div key={l} style={{background:C.bg2,borderRadius:10,padding:'12px 8px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:20,color:c,marginTop:6}}>{v}<span style={{fontSize:10,color:C.t2}}>{u||''}</span></div></div>)}
         </div>
-      </>):<div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Rate sessions after completing them to build this chart</div>}
+      </>):<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:'20px 0'}}>Rate sessions after completing them to build this chart</div>}
     </Card>
     {sessions.filter(s=>s.volumeRight).length>0&&<Card>
       <Label>Volume Feedback</Label>
       <div style={{display:'flex',gap:10,marginTop:12}}>
-        {['too_much','right','too_little'].map(v=>{const count=sessions.filter(s=>s.volumeRight===v).length;const labels={too_much:'Too Much',right:'Just Right',too_little:'Too Little'};const colors={too_much:C.red,right:C.green,too_little:C.amber};return<div key={v} style={{flex:1,background:C.bg2,borderRadius:10,padding:'12px 8px',textAlign:'center'}}><div style={{fontFamily:"'DM Mono',monospace",fontSize:22,color:colors[v]}}>{count}</div><div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{labels[v]}</div></div>;})}
+        {['too_much','right','too_little'].map(v=>{const count=sessions.filter(s=>s.volumeRight===v).length;const labels={too_much:'Too Much',right:'Just Right',too_little:'Too Little'};const colors={too_much:C.red,right:C.green,too_little:C.amber};return<div key={v} style={{flex:1,background:C.bg2,borderRadius:10,padding:'12px 8px',textAlign:'center'}}><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:22,color:colors[v]}}>{count}</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{labels[v]}</div></div>;})}
       </div>
     </Card>}
   </div>}
 
   {tab==='body'&&<div style={{display:'flex',flexDirection:'column',gap:14}}>
-    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><Label color={C.t1}>Body Composition</Label><button onClick={()=>setShowLog(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'DM Mono',monospace",fontSize:11,color:C.green}}>+ Log</button></div>
-    {showLog&&<Card><Label>Log Today</Label><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginTop:10,marginBottom:12}}>{[{l:'Weight (kg)',k:'weight',ph:'84.0'},{l:'Body Fat %',k:'bf',ph:'19.8'}].map(({l,k,ph})=><div key={k}><Label>{l}</Label><input type="number" step="0.1" value={entry[k]} onChange={e=>setEntry(p=>({...p,[k]:e.target.value}))} placeholder={ph} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'DM Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>)}</div><div style={{display:'flex',gap:8}}><Btn onClick={()=>setShowLog(false)} variant="ghost" small>Cancel</Btn><Btn onClick={logBody} small>Save</Btn></div></Card>}
-    {bodyLog.length>1?<Card><Label>Weight & Body Fat Trend</Label><div style={{height:160,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={bodyLog}><XAxis dataKey="date" tickFormatter={d=>d?.slice(5)} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false}/><YAxis yAxisId="bw" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><YAxis yAxisId="bf" orientation="right" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'DM Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'DM Mono',fontSize:11}}/><Line yAxisId="bw" type="monotone" dataKey="weight" stroke={C.blue} strokeWidth={2} dot={{fill:C.blue,r:3}} name="Weight (kg)"/><Line yAxisId="bf" type="monotone" dataKey="bf" stroke={C.amber} strokeWidth={2} dot={{fill:C.amber,r:3}} name="BF %" strokeDasharray="4 2"/></LineChart></ResponsiveContainer></div></Card>:<Card><div style={{fontFamily:"'DM Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:20}}>Log measurements to see trend</div></Card>}
-    {bodyLog.length>0&&(()=>{const l=bodyLog[bodyLog.length-1],f=bodyLog[0];const lm=l.weight*(1-(l.bf||20)/100);const lmc=f.weight?lm-(f.weight*(1-(f.bf||20)/100)):0;return<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>{[{la:'Weight',v:l.weight,u:'kg',c:C.blue,d:f.weight?`${(l.weight-f.weight).toFixed(1)}kg`:''},{la:'Body Fat',v:l.bf||'—',u:'%',c:C.amber,d:l.bf&&f.bf?`${(l.bf-f.bf).toFixed(1)}%`:''},{la:'Lean Mass',v:Math.round(lm*10)/10,u:'kg',c:C.green,d:`${lmc>=0?'+':''}${lmc.toFixed(1)}kg`}].map(({la,v,u,c,d})=><Card key={la} style={{textAlign:'center',padding:'12px 8px'}}><Label>{la}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:18,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>{d&&<div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{d}</div>}</Card>)}</div>})()}
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><Label color={C.t1}>Body Composition</Label><button onClick={()=>setShowLog(true)} style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.green}}>+ Log</button></div>
+    {showLog&&<Card><Label>Log Today</Label><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginTop:10,marginBottom:12}}>{[{l:'Weight (kg)',k:'weight',ph:'84.0'},{l:'Body Fat %',k:'bf',ph:'19.8'}].map(({l,k,ph})=><div key={k}><Label>{l}</Label><input type="number" step="0.1" value={entry[k]} onChange={e=>setEntry(p=>({...p,[k]:e.target.value}))} placeholder={ph} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,padding:'10px 12px',fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:C.t0,width:'100%',outline:'none',marginTop:4}}/></div>)}</div><div style={{display:'flex',gap:8}}><Btn onClick={()=>setShowLog(false)} variant="ghost" small>Cancel</Btn><Btn onClick={logBody} small>Save</Btn></div></Card>}
+    {bodyLog.length>1?<Card><Label>Weight & Body Fat Trend</Label><div style={{height:160,marginTop:12}}><ResponsiveContainer width="100%" height="100%"><LineChart data={bodyLog}><XAxis dataKey="date" tickFormatter={d=>d?.slice(5)} tick={{fill:C.t2,fontSize:9,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false}/><YAxis yAxisId="bw" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={26}/><YAxis yAxisId="bf" orientation="right" domain={['dataMin - 1','dataMax + 1']} tick={{fill:C.t2,fontSize:9,fontFamily:'JetBrains Mono'}} axisLine={false} tickLine={false} width={26}/><Tooltip contentStyle={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:8,fontFamily:'JetBrains Mono',fontSize:11}}/><Line yAxisId="bw" type="monotone" dataKey="weight" stroke={C.blue} strokeWidth={2} dot={{fill:C.blue,r:3}} name="Weight (kg)"/><Line yAxisId="bf" type="monotone" dataKey="bf" stroke={C.amber} strokeWidth={2} dot={{fill:C.amber,r:3}} name="BF %" strokeDasharray="4 2"/></LineChart></ResponsiveContainer></div></Card>:<Card><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.t2,textAlign:'center',padding:20}}>Log measurements to see trend</div></Card>}
+    {bodyLog.length>0&&(()=>{const l=bodyLog[bodyLog.length-1],f=bodyLog[0];const lm=l.weight*(1-(l.bf||20)/100);const lmc=f.weight?lm-(f.weight*(1-(f.bf||20)/100)):0;return<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>{[{la:'Weight',v:l.weight,u:'kg',c:C.blue,d:f.weight?`${(l.weight-f.weight).toFixed(1)}kg`:''},{la:'Body Fat',v:l.bf||'—',u:'%',c:C.amber,d:l.bf&&f.bf?`${(l.bf-f.bf).toFixed(1)}%`:''},{la:'Lean Mass',v:Math.round(lm*10)/10,u:'kg',c:C.green,d:`${lmc>=0?'+':''}${lmc.toFixed(1)}kg`}].map(({la,v,u,c,d})=><Card key={la} style={{textAlign:'center',padding:'12px 8px'}}><Label>{la}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:18,color:c,marginTop:6}}>{v}<span style={{fontSize:9,color:C.t2}}>{u}</span></div>{d&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:4}}>{d}</div>}</Card>)}</div>})()}
   </div>}
 
   </>)}
@@ -1896,10 +2337,10 @@ const goals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-
 const vol=weekVol(sessions);
 const goalCtx=goals.map(g=>{
 const h=g.exerciseId?DB.getEx(g.exerciseId):{};
-return `P${g.priority} ${g.title}: target=${g.targetValue}${g.unit}, current=${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not yet logged'}${h.plateau?' [PLATEAU]':''}${g.gated?` [GATED: ${g.gateLabel}]`:''}` ; }).join('\n'); return `ATHLETE CONTEXT:
+return `P${g.priority} ${g.title}: target=${g.targetValue}${g.unit}, current=${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not yet logged'}${h.plateau?' [PLATEAU]':''}${g.gated?` [GATED: ${g.gateLabel}]`:''}`;  }).join('\n'); return`ATHLETE CONTEXT:
 ACTIVE GOALS:
 ${goalCtx||'No active goals set'}
-WHOOP: Recovery ${whoop.recovery}/100, HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}${whoop.weight!=null?`, Body weight ${whoop.weight}kg`:''}
+WHOOP: Recovery ${whoop.recovery}/100, HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h, Strain ${whoop.strain}
 Tomorrow prediction: ${Engine.predictTomorrow(whoop).label}
 Weekly volume: ${Object.entries(MUSCLE_TARGETS).map(([m,t])=>`${m}:${vol[m]||0}/${t}`).join(', ')}
 Sessions logged: ${sessions.length}
@@ -1928,25 +2369,25 @@ return(
 <div style={{display:'flex',flexDirection:'column',height:'100vh',paddingBottom:68}}>
 <div style={{padding:'20px 20px 12px',borderBottom:`1px solid ${C.border}`,flexShrink:0}}>
 <Label>AI Coach</Label>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Coach Chat</div>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t2,marginTop:2}}>Full context: goals · WHOOP · history · progression</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:26,fontWeight:800,color:C.t0,marginTop:4,letterSpacing:'-0.02em'}}>Coach Chat</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t2,marginTop:2}}>Full context: goals · WHOOP · history · progression</div>
 </div>
 <div style={{flex:1,overflowY:'auto',padding:'16px 16px 8px'}}>
 {messages.map((m,i)=>(
 <div key={i} style={{display:'flex',justifyContent:m.role==='user'?'flex-end':'flex-start',marginBottom:12,animation:'fadeIn 0.2s ease'}}>
 {m.role==='assistant'&&<div style={{width:28,height:28,borderRadius:'50%',background:C.green+'22',border:`1px solid ${C.green}44`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,marginRight:8,marginTop:2}}><span style={{fontSize:12}}>⚡</span></div>}
 <div style={{maxWidth:'82%',background:m.role==='user'?C.blue+'22':C.bg2,border:`1px solid ${m.role==='user'?C.blue+'44':C.border}`,borderRadius:m.role==='user'?'16px 16px 4px 16px':'16px 16px 16px 4px',padding:'10px 14px'}}>
-<div style={{fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{m.content}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t0,lineHeight:1.6,whiteSpace:'pre-wrap'}}>{m.content}</div>
 </div>
 </div>
 ))}
 {loading&&<div style={{display:'flex',alignItems:'center',gap:10,marginBottom:12}}><div style={{width:28,height:28,borderRadius:'50%',background:C.green+'22',border:`1px solid ${C.green}44`,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}><span style={{fontSize:12}}>⚡</span></div><div style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:'16px 16px 16px 4px',padding:'12px 16px',display:'flex',gap:6,alignItems:'center'}}>{[0,1,2].map(i=><div key={i} style={{width:6,height:6,borderRadius:'50%',background:C.green,animation:`pulse 1.2s ease ${i*0.2}s infinite`}}/>)}</div></div>}
-{messages.length===1&&!loading&&<div style={{marginTop:8}}><Label>Suggested Questions</Label><div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10}}>{SUGGESTIONS.map(s=><button key={s} onClick={()=>setInput(s)} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:20,padding:'8px 14px',cursor:'pointer',fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,textAlign:'left'}}>{s}</button>)}</div></div>}
+{messages.length===1&&!loading&&<div style={{marginTop:8}}><Label>Suggested Questions</Label><div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10}}>{SUGGESTIONS.map(s=><button key={s} onClick={()=>setInput(s)} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:20,padding:'8px 14px',cursor:'pointer',fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,textAlign:'left'}}>{s}</button>)}</div></div>}
 <div ref={bottomRef}/>
 </div>
 <div style={{padding:'8px 16px 12px',borderTop:`1px solid ${C.border}`,flexShrink:0,background:C.bg0}}>
 <div style={{display:'flex',gap:8,alignItems:'flex-end'}}>
-<textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Ask your coach anything..." rows={1} style={{flex:1,background:C.bg2,border:`1px solid ${C.border}`,borderRadius:12,padding:'12px 14px',fontFamily:"'Outfit',sans-serif",fontSize:14,color:C.t0,outline:'none',lineHeight:1.5,maxHeight:100,overflowY:'auto'}}/>
+<textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}} placeholder="Ask your coach anything..." rows={1} style={{flex:1,background:C.bg2,border:`1px solid ${C.border}`,borderRadius:12,padding:'12px 14px',fontFamily:"'Syne',sans-serif",fontSize:14,color:C.t0,outline:'none',lineHeight:1.5,maxHeight:100,overflowY:'auto'}}/>
 <button onClick={send} disabled={!input.trim()||loading} style={{background:input.trim()&&!loading?C.green:'transparent',border:`1px solid ${input.trim()&&!loading?'transparent':C.border}`,borderRadius:12,width:44,height:44,cursor:input.trim()&&!loading?'pointer':'not-allowed',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0,transition:'all 0.2s'}}>
 {loading?<Spinner size={18}/>:<span style={{color:input.trim()?C.bg0:C.t2,fontSize:16}}>↑</span>}
 </button>
@@ -1960,12 +2401,19 @@ return(
 // ROOT
 // ═══════════════════════════════════════════════════
 export default function App(){
-const[screen,setScreen]=useState('dashboard');
+const [screen,setScreen]=useState('dashboard');
 const{whoop,needsAuth,refetchWhoop}=useWHOOP();
 return(
-<div style={{fontFamily:"'Outfit',sans-serif",background:C.bg0,minHeight:'100vh',maxWidth:430,margin:'0 auto'}}>
+<div style={{
+fontFamily:"'Syne',sans-serif",
+background:C.bg0,
+minHeight:'100vh',maxWidth:430,margin:'0 auto',
+position:'relative',
+}}>
+{/* Subtle radial ambient */}
+<div style={{position:'fixed',top:0,left:0,right:0,height:300,background:`radial-gradient(ellipse at 50% 0%, ${C.green}08 0%, transparent 70%)`,pointerEvents:'none',zIndex:0}}/>
 <GlobalStyles/>
-<div style={{paddingBottom:68}}>
+<div style={{paddingBottom:68,position:'relative',zIndex:1}}>
 {screen==='dashboard'&&<DashboardScreen setScreen={setScreen} whoop={whoop} needsAuth={needsAuth} refetchWhoop={refetchWhoop}/>}
 {screen==='workout'&&<WorkoutScreen whoop={whoop}/>}
 {screen==='goals'&&<GoalsScreen/>}
