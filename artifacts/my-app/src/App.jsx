@@ -346,7 +346,7 @@ avgRPE:s.exercises?.reduce((a,e)=>a+(e.sets?.reduce((b,set)=>b+(set.rpe||0),0)||
 exercises:s.exercises?.map(e=>({id:e.id,completedSets:e.completedSets})),
 }));
 try{
-const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:`Analyse training patterns from this session data and surface 3 specific, actionable insights. Focus on correlations between WHOOP recovery and performance, volume trends, and consistency patterns.
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:`Analyse training patterns from this session data and surface 3 specific, actionable insights. Focus on correlations between WHOOP recovery and performance, volume trends, and consistency patterns.
 
 Data: ${JSON.stringify(sessionData)}
 
@@ -573,7 +573,7 @@ const ctx={
 };
 
 try{
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:`Generate a weekly training review for an advanced athlete focused on body recomposition with goals of 100kg bench press and single-arm pull-up.
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:`Generate a weekly training review for an advanced athlete focused on body recomposition with goals of 100kg bench press and single-arm pull-up.
 
 Weekly data: ${JSON.stringify(ctx)}
 
@@ -1060,7 +1060,7 @@ setListening(false);setParsing(false);recognitionRef.current=null;
 r.onresult=async e=>{
 const text=e.results[0][0].transcript;setVoiceText(text);setParsing(true);
 try{
-const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:`Parse gym set voice log. Input: "${text}"\nReturn ONLY JSON: {"weight_kg":number|null,"reps":number|null,"rpe":number|null}`}]})});
 const d=await res.json();
 if(d.content&&d.content[0]){
 const p=JSON.parse(d.content[0].text.replace(/```json|```/g,'').trim());
@@ -1565,7 +1565,7 @@ const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h
   }).join('\n');
   const primaryGoalExIds=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId);
 
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate personalised workout session.
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate personalised workout session.
 
 ATHLETE: Advanced, recomp, 84kg ~20% BF
 WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h
@@ -2386,7 +2386,7 @@ const newMessages=[...messages,userMsg];setMessages(newMessages);setInput('');se
 try{
 const context=buildContext();
 const apiMessages=[{role:'user',content:`You are an elite strength and conditioning coach. Athlete data:\n\n${context}\n\nBe direct and specific. Reference their actual numbers. 2-4 sentences for simple questions. Never give generic advice.`},{role:'assistant',content:'Understood. I have full context on this athlete.'}, ...newMessages.slice(1).map(m=>({role:m.role,content:m.content}))];
-const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:apiMessages})});
+const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:apiMessages})});
 const data=await res.json();
 const reply=data.content?.find(b=>b.type==='text')?.text||'Connection issue — try again.';
 setMessages(prev=>[...prev,{role:'assistant',content:reply}]);
