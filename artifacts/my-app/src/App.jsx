@@ -247,13 +247,15 @@ toggleFavourite(id){const f=DB.getFavourites();const updated=f.includes(id)?f.fi
 const Engine={
 suggestWeight(h,cat,targetReps){
 if(!h?.lastWeight)return null;
-const tReps=targetReps||h.lastReps||5;
-const lastReps=h.lastReps||5;
-if(h.bestE1RM&&Math.abs(tReps-lastReps)>1){
-const effectiveReps=tReps+2;
+const tReps=targetReps||5;
+// Always derive from bestE1RM when available — it only ever increases (Math.max on every log)
+// so it represents the true strength ceiling regardless of which rep scheme was last used
+if(h.bestE1RM){
+const effectiveReps=tReps+2; // RPE 8 = 2 reps in reserve
 const base=h.bestE1RM/(1+effectiveReps/30);
 return Math.round(base*4)/4;
 }
+// No e1RM yet — standard RPE-based progressive overload from last session
 const rpe=parseInt(h.lastRPE)||8,inc=cat==='compound'?2.5:1.25;
 let w=h.lastWeight;
 if(rpe<=5)w*=1.075;else if(rpe===6)w*=1.05;else if(rpe===7)w*=1.025;
@@ -946,7 +948,7 @@ return(
 </div>
 ))}
 </div>
-<div style={{padding:'0 20px 24px',flexShrink:0}}><Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn></div>
+<div style={{padding:'16px 20px',paddingBottom:'max(24px, env(safe-area-inset-bottom, 24px))',flexShrink:0,borderTop:`1px solid ${C.border}`}}><Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn></div>
 </div>
 </div>
 );
