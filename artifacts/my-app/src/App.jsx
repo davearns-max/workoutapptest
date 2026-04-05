@@ -948,7 +948,7 @@ return(
 </div>
 ))}
 </div>
-<div style={{padding:'16px 20px',paddingBottom:'max(24px, env(safe-area-inset-bottom, 24px))',flexShrink:0,borderTop:`1px solid ${C.border}`}}><Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn></div>
+<div style={{paddingTop:16,paddingLeft:20,paddingRight:20,paddingBottom:'calc(env(safe-area-inset-bottom, 0px) + 24px)',flexShrink:0,borderTop:`1px solid ${C.border}`}}><Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn></div>
 </div>
 </div>
 );
