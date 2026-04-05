@@ -1,5 +1,6 @@
 import express from 'express';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
+import crypto from 'crypto';
 
 const app = express();
 const PORT = 3001;
@@ -92,18 +93,29 @@ async function whoopFetch(path) {
 
 loadToken();
 
+const pendingStates = new Set();
+
 app.get('/auth/whoop', (req, res) => {
+  const state = crypto.randomBytes(16).toString('hex');
+  pendingStates.add(state);
+  setTimeout(() => pendingStates.delete(state), 10 * 60 * 1000);
   const params = new URLSearchParams({
     client_id: WHOOP_CLIENT_ID,
     redirect_uri: REDIRECT_URI,
     response_type: 'code',
     scope: 'read:recovery read:cycles read:sleep read:body_measurement read:workout read:profile',
+    state,
   });
   res.redirect(`https://api.prod.whoop.com/oauth/oauth2/auth?${params}`);
 });
 
 app.get('/callback', async (req, res) => {
-  const { code, error, error_description } = req.query;
+  const { code, state, error, error_description } = req.query;
+  if (state && !pendingStates.has(state)) {
+    console.warn('OAuth state mismatch:', state);
+    return res.send(`<!DOCTYPE html><html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0a0a0a;font-family:sans-serif;color:#ff4444;padding:20px;box-sizing:border-box}</style></head><body><div style="max-width:400px;text-align:center"><div style="font-size:36px;margin-bottom:16px">&#10007;</div><div style="font-size:16px;font-weight:700;margin-bottom:12px">WHOOP Auth Error</div><div style="font-size:13px;color:#aaa">State mismatch — please try connecting again.</div></div></body></html>`);
+  }
+  if (state) pendingStates.delete(state);
   console.log('Callback received:', { code: code ? 'present' : 'missing', error, error_description });
   if (!code) {
     return res.send(`<!DOCTYPE html><html><head><style>body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#0a0a0a;font-family:sans-serif;color:#ff4444;padding:20px;box-sizing:border-box}</style></head><body><div style="max-width:400px;text-align:center"><div style="font-size:36px;margin-bottom:16px">&#10007;</div><div style="font-size:16px;font-weight:700;margin-bottom:12px">WHOOP Auth Error</div><div style="font-size:13px;color:#aaa;margin-bottom:8px">Error: ${error || 'no code returned'}</div><div style="font-size:12px;color:#888;word-break:break-word">${error_description || JSON.stringify(req.query)}</div></div></body></html>`);
