@@ -721,7 +721,7 @@ return(
 ))}
 </div>
 {isDone?<div style={{animation:'slideUp 0.3s ease'}}><div style={{background:C.green+'14',border:`1px solid ${C.green}44`,borderRadius:12,padding:'14px 16px',marginBottom:14,textAlign:'center'}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.green}}>✓ Warm-up complete</div></div><Btn onClick={onComplete}>Start Working Sets →</Btn></div>:
-<Btn onClick={()=>setPhase&&setPhase('active')||onComplete()} variant="ghost">Skip Warm-Up</Btn>}
+<Btn onClick={onComplete} variant="ghost">Skip Warm-Up</Btn>}
 </div>
 );
 }
