@@ -211,6 +211,65 @@ weighted_pullup:{primary:'weighted_pullup',accessories:['lat_pulldown','cable_ro
 };
 
 // ═══════════════════════════════════════════════════
+// STRENGTH STANDARDS (strengthlevel.com, male, kg 1RM)
+// bwRows: 50-120kg in 5kg steps
+// tiers: [Beginner≈5th, Novice≈20th, Intermediate≈50th, Advanced≈80th, Elite≈95th percentile]
+// ═══════════════════════════════════════════════════
+const STRENGTH_STANDARDS={
+bench_press:{label:'Bench Press',unit:'kg',bwRows:[50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],tiers:[[24,38,57,79,103],[29,45,64,87,113],[34,51,72,96,123],[39,57,79,104,132],[44,62,85,112,141],[49,68,92,119,149],[53,74,98,127,157],[58,79,105,134,165],[62,84,111,141,172],[67,89,116,147,180],[71,94,122,153,187],[75,99,128,160,194],[80,104,133,166,200],[84,109,138,172,207],[88,113,143,177,213]],ageMults:{15:0.99,20:0.99,25:1,30:1,35:1,40:1,45:0.95,50:0.89,55:0.82,60:0.75,65:0.67,70:0.61,75:0.55}},
+squat:{label:'Back Squat',unit:'kg',bwRows:[50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],tiers:[[33,52,76,104,136],[40,60,86,116,149],[47,68,95,127,161],[53,76,104,137,173],[59,83,113,147,184],[66,91,122,157,195],[72,98,130,166,205],[78,105,138,175,215],[83,112,146,184,225],[89,118,153,192,234],[95,125,160,201,243],[100,131,168,209,252],[106,137,174,216,260],[111,143,181,224,269],[116,149,188,231,277]],ageMults:{15:0.99,20:0.99,25:1,30:1,35:1,40:1,45:0.95,50:0.89,55:0.82,60:0.75,65:0.67,70:0.61,75:0.55}},
+rdl:{label:'Deadlift',unit:'kg',bwRows:[50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],tiers:[[44,65,93,125,160],[51,74,103,137,174],[58,83,114,149,187],[66,92,124,160,200],[73,100,133,171,212],[79,108,142,182,224],[86,116,151,192,235],[93,123,160,201,245],[99,131,168,211,256],[105,138,176,220,266],[111,145,184,228,275],[117,151,192,237,284],[123,158,199,245,293],[129,164,206,253,302],[134,171,213,261,311]],ageMults:{15:0.99,20:0.99,25:1,30:1,35:1,40:1,45:0.95,50:0.89,55:0.82,60:0.75,65:0.67,70:0.61,75:0.55}},
+ohp:{label:'Overhead Press',unit:'kg',bwRows:[50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],tiers:[[15,25,38,53,71],[18,29,42,59,77],[21,32,47,64,84],[24,36,52,70,90],[27,40,56,75,95],[30,43,60,80,101],[33,47,64,84,106],[36,50,68,89,111],[39,54,72,93,116],[41,57,76,97,121],[44,60,79,102,125],[47,63,83,106,130],[49,66,86,109,134],[52,69,90,113,138],[54,72,93,117,142]],ageMults:{15:0.99,20:0.99,25:1,30:1,35:1,40:1,45:0.95,50:0.89,55:0.82,60:0.75,65:0.67,70:0.61,75:0.55}},
+barbell_row:{label:'Barbell Row',unit:'kg',bwRows:[50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],tiers:[[21,34,51,71,94],[25,39,57,79,102],[29,44,63,86,110],[33,49,69,93,118],[37,54,75,99,126],[41,59,80,106,133],[45,63,86,112,140],[49,68,91,118,146],[52,72,96,123,153],[56,76,101,129,159],[60,80,106,134,165],[63,84,110,139,170],[66,88,115,144,176],[70,92,119,149,181],[73,96,123,154,187]],ageMults:{15:0.99,20:0.99,25:1,30:1,35:1,40:1,45:0.95,50:0.89,55:0.82,60:0.75,65:0.67,70:0.61,75:0.55}},
+weighted_pullup:{label:'Weighted Pull-Up',unit:'kg added',bwRows:[50,55,60,65,70,75,80,85,90,95,100,105,110,115,120],tiers:[[0,4,10,20,33],[0,4,11,22,36],[0,5,12,24,39],[0,5,13,26,42],[0,6,14,28,46],[0,6,15,30,49],[0,6,16,32,52],[0,7,17,34,55],[0,7,18,36,59],[0,8,19,38,62],[0,8,20,40,65],[0,8,21,42,68],[0,9,22,44,72],[0,9,23,46,75],[0,10,24,48,78]],ageMults:{15:0.99,20:0.99,25:1,30:1,35:1,40:1,45:0.95,50:0.89,55:0.82,60:0.75,65:0.67,70:0.61,75:0.55}},
+};
+const TIER_LABELS=['Beginner','Novice','Intermediate','Advanced','Elite'];
+const TIER_PERCENTILES=[5,20,50,80,95];
+
+function getStandardsForBW(exerciseId,bwKg){
+const s=STRENGTH_STANDARDS[exerciseId];if(!s)return null;
+const bw=Math.max(s.bwRows[0],Math.min(s.bwRows[s.bwRows.length-1],bwKg));
+let lIdx=0;
+for(let i=0;i<s.bwRows.length-1;i++){if(bw>=s.bwRows[i]&&bw<=s.bwRows[i+1]){lIdx=i;break;}}
+const lBW=s.bwRows[lIdx],uBW=s.bwRows[lIdx+1]||lBW;
+const t=uBW===lBW?0:(bw-lBW)/(uBW-lBW);
+const lower=s.tiers[lIdx],upper=s.tiers[lIdx+1]||lower;
+return lower.map((v,i)=>Math.round((v+(upper[i]-v)*t)*10)/10);
+}
+function getAgeMult(exerciseId,age){
+const s=STRENGTH_STANDARDS[exerciseId];if(!s?.ageMults)return 1;
+const keys=Object.keys(s.ageMults).map(Number).sort((a,b)=>a-b);
+const a=Math.max(keys[0],Math.min(keys[keys.length-1],age));
+let lo=keys[0],hi=keys[keys.length-1];
+for(let i=0;i<keys.length-1;i++){if(a>=keys[i]&&a<=keys[i+1]){lo=keys[i];hi=keys[i+1];break;}}
+if(lo===hi)return s.ageMults[lo];
+const t=(a-lo)/(hi-lo);
+return s.ageMults[lo]+(s.ageMults[hi]-s.ageMults[lo])*t;
+}
+function getAdjustedStandards(exerciseId,bwKg,age){
+const base=getStandardsForBW(exerciseId,bwKg);if(!base)return null;
+return base.map(v=>Math.round(v*getAgeMult(exerciseId,age)*10)/10);
+}
+function getPercentile(e1rm,exerciseId,bwKg,age){
+const tiers=getAdjustedStandards(exerciseId,bwKg,age);if(!tiers||!e1rm)return 0;
+if(e1rm<tiers[0])return Math.round((e1rm/tiers[0])*TIER_PERCENTILES[0]);
+if(e1rm>=tiers[4])return Math.min(99,Math.round(95+((e1rm-tiers[4])/tiers[4])*4));
+for(let i=0;i<4;i++){if(e1rm>=tiers[i]&&e1rm<tiers[i+1]){const t=(e1rm-tiers[i])/(tiers[i+1]-tiers[i]);return Math.round(TIER_PERCENTILES[i]+t*(TIER_PERCENTILES[i+1]-TIER_PERCENTILES[i]));}}
+return 0;
+}
+function getTierLabel(e1rm,exerciseId,bwKg,age){
+const tiers=getAdjustedStandards(exerciseId,bwKg,age);if(!tiers||!e1rm)return null;
+if(e1rm<tiers[0])return 'Beginner';if(e1rm<tiers[1])return 'Novice';
+if(e1rm<tiers[2])return 'Intermediate';if(e1rm<tiers[3])return 'Advanced';return 'Elite';
+}
+function getTargetForPercentile(targetPct,exerciseId,bwKg,age){
+const tiers=getAdjustedStandards(exerciseId,bwKg,age);if(!tiers)return null;
+if(targetPct<=TIER_PERCENTILES[0])return Math.round((targetPct/TIER_PERCENTILES[0])*tiers[0]*4)/4;
+for(let i=0;i<4;i++){if(targetPct>=TIER_PERCENTILES[i]&&targetPct<=TIER_PERCENTILES[i+1]){const t=(targetPct-TIER_PERCENTILES[i])/(TIER_PERCENTILES[i+1]-TIER_PERCENTILES[i]);return Math.round((tiers[i]+t*(tiers[i+1]-tiers[i]))*4)/4;}}
+return tiers[4];
+}
+
+// ═══════════════════════════════════════════════════
 // STORAGE
 // ═══════════════════════════════════════════════════
 const DB={
@@ -239,6 +298,8 @@ saveExNote(id,n) {return n.trim()?DB.set('exnote:'+id,n.trim()):localStorage.rem
 getFavourites()  {return DB.get('favourites')||['bench_press','weighted_pullup','squat','rdl','ohp'];},
 saveFavourites(f){return DB.set('favourites',f);},
 toggleFavourite(id){const f=DB.getFavourites();const updated=f.includes(id)?f.filter(x=>x!==id):[...f,id];DB.saveFavourites(updated);return updated;},
+getProfile()   {return DB.get('profile')||{age:30,bodyweight:84};},
+saveProfile(p) {return DB.set('profile',p);},
 };
 
 // ═══════════════════════════════════════════════════
@@ -911,6 +972,7 @@ function BaselineModal({onClose}){
 const [vals,setVals]=useState({});
 const [saving,setSaving]=useState(false);
 const [saved,setSaved]=useState(false);
+const [showProfile,setShowProfile]=useState(false);
 useEffect(()=>{const v={};Object.keys(EX).forEach(id=>{const h=DB.getEx(id);v[id]={weight:h.lastWeight||EX[id].def||'',reps:h.lastReps||EX[id].reps||''};});setVals(v);},[]);
 const update=(id,field,val)=>setVals(prev=>({...prev,[id]:{...prev[id],[field]:val}}));
 const saveAll=()=>{setSaving(true);Object.entries(vals).forEach(([id,{weight,reps}])=>{if(!weight||!reps)return;const existing=DB.getEx(id);const w=parseFloat(weight),r=parseInt(reps);const e1=Engine.e1rm(w,r);DB.saveEx(id,{...existing,id,lastWeight:w,lastReps:r,lastRPE:existing.lastRPE||8,bestWeight:Math.max(w,existing.bestWeight||0),bestE1RM:Math.max(e1,existing.bestE1RM||0),e1rmHistory:existing.e1rmHistory?.length?existing.e1rmHistory:[{value:e1,date:new Date().toISOString()}],sessionCount:existing.sessionCount||0});});setSaving(false);setSaved(true);setTimeout(()=>onClose(),800);};
@@ -948,7 +1010,11 @@ return(
 </div>
 ))}
 </div>
-<div style={{paddingTop:16,paddingLeft:20,paddingRight:20,paddingBottom:'calc(env(safe-area-inset-bottom, 0px) + 24px)',flexShrink:0,borderTop:`1px solid ${C.border}`}}><Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn></div>
+<div style={{paddingTop:16,paddingLeft:20,paddingRight:20,paddingBottom:'calc(env(safe-area-inset-bottom, 0px) + 24px)',flexShrink:0,borderTop:`1px solid ${C.border}`,display:'flex',flexDirection:'column',gap:8}}>
+{showProfile&&<StrengthProfileModal onClose={()=>setShowProfile(false)} onCreateGoal={()=>setShowProfile(false)}/>}
+<Btn onClick={saveAll} disabled={saving}>{saving?'Saving...':saved?'✓ Saved!':'Save Baseline'}</Btn>
+<Btn onClick={()=>setShowProfile(true)} variant="blue">View Strength Profile →</Btn>
+</div>
 </div>
 </div>
 );
@@ -1169,6 +1235,8 @@ const [vol,setVol]=useState(null);
 const [loading,setLoading]=useState(true);
 const [showBaseline,setShowBaseline]=useState(false);
 const [showWeeklyReview,setShowWeeklyReview]=useState(false);
+const [showProfile,setShowProfile]=useState(false);
+const [profileOnboarded,setProfileOnboarded]=useState(!!DB.get('profile'));
 const [injuryFlags,setInjuryFlags]=useState([]);
 const [patterns,setPatterns]=useState([]);
 const [loadingPatterns,setLoadingPatterns]=useState(false);
@@ -1194,6 +1262,8 @@ return(
 <div style={{animation:'fadeIn 0.3s ease'}}>
 {showBaseline&&<BaselineModal onClose={()=>setShowBaseline(false)}/>}
 {showWeeklyReview&&<WeeklyReview onClose={()=>setShowWeeklyReview(false)}/>}
+{showProfile&&<StrengthProfileModal onClose={()=>setShowProfile(false)} onCreateGoal={(g)=>{setShowProfile(false);setScreen('goals');}}/>}
+{!profileOnboarded&&sessions.length===0&&<ProfileSetupModal onSave={()=>setProfileOnboarded(true)} onClose={()=>setProfileOnboarded(true)}/>}
 {needsAuth&&(
 <div style={{background:`linear-gradient(135deg, ${C.bg1} 0%, ${C.bg2} 100%)`,border:`1px solid ${C.purple}33`,borderRadius:20,padding:'24px 20px',textAlign:'center'}}>
 <div style={{fontSize:40,marginBottom:12}}>⌚</div>
@@ -1214,6 +1284,7 @@ return(
     </div>
     <div style={{display:'flex',gap:6,alignItems:'center',marginTop:4}}>
       {isWeekend&&<button onClick={()=>setShowWeeklyReview(true)} style={{background:C.blue+'14',border:`1px solid ${C.blue}28`,borderRadius:20,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.blue,letterSpacing:'0.08em'}}>REVIEW</button>}
+      <button onClick={()=>setShowProfile(true)} style={{background:C.blue+'14',border:`1px solid ${C.blue}28`,borderRadius:20,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.blue,letterSpacing:'0.08em'}}>📊 PROFILE</button>
       <button onClick={()=>setShowBaseline(true)} style={{background:C.purple+'14',border:`1px solid ${C.purple}28`,borderRadius:20,padding:'6px 12px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.08em'}}>BASELINE</button>
     </div>
   </div>
@@ -1873,13 +1944,21 @@ const [priority,setPriority]=useState(1);
 const PRIORITY_LABELS={1:'Primary — built into every session',2:'Secondary — included when recovery allows',3:'Background — occasional focus'};
 
 const confirmGoal=(template)=>{
+const profile=DB.getProfile();
+const bodyLog=DB.getBodyLog();
+const bw=bodyLog?.length?bodyLog[bodyLog.length-1].weight:profile.bodyweight;
+let targetValue=parseFloat(template.targetValue||custom.targetValue);
+if(template.isPercentileGoal&&template.targetPercentile&&template.exerciseId){
+targetValue=getTargetForPercentile(template.targetPercentile,template.exerciseId,bw,profile.age)||targetValue;
+}
 const g={
 id:Date.now().toString(),
 emoji:template.emoji,
-title:template.title,
+title:template.isPercentileGoal?`Top ${100-template.targetPercentile}% ${STRENGTH_STANDARDS[template.exerciseId]?.label||template.title}`:template.title,
 type:template.type,
 exerciseId:template.exerciseId,
-targetValue:parseFloat(template.targetValue||custom.targetValue),
+targetValue,
+targetPercentile:template.targetPercentile||null,
 targetReps:parseInt(template.targetReps||custom.targetReps)||1,
 unit:template.unit||custom.unit,
 gated:template.gated||false,
@@ -2037,6 +2116,184 @@ return(
 }
 
 // ═══════════════════════════════════════════════════
+// PROFILE SETUP MODAL
+// ═══════════════════════════════════════════════════
+function ProfileSetupModal({onSave,onClose}){
+const saved=DB.get('profile')||{};
+const [age,setAge]=useState(saved.age||'');
+const [bw,setBw]=useState(saved.bodyweight||'');
+return(
+<div style={{position:'fixed',inset:0,zIndex:210,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',padding:'24px 20px 32px',animation:'slideUpFull 0.3s cubic-bezier(.32,.72,0,1)'}}>
+<Label>Profile</Label>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4,marginBottom:6}}>Your Details</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginBottom:20,lineHeight:1.6}}>Used to calculate age- and bodyweight-adjusted strength standards. These update automatically as you log body measurements.</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:20}}>
+{[{l:'Age (years)',v:age,set:setAge,ph:'30'},{l:'Bodyweight (kg)',v:bw,set:setBw,ph:'84'}].map(({l,v,set,ph})=>(
+<div key={l}><Label>{l}</Label>
+<input type="number" value={v} onChange={e=>set(e.target.value)} placeholder={ph} style={{background:C.bg2,border:`1px solid ${C.border}`,borderRadius:10,padding:'12px 14px',fontFamily:"'JetBrains Mono',monospace",fontSize:18,color:C.t0,width:'100%',outline:'none',marginTop:6,boxSizing:'border-box'}}/>
+</div>
+))}
+</div>
+<Btn onClick={()=>{if(!age||!bw)return;const p={age:parseInt(age),bodyweight:parseFloat(bw)};DB.set('profile',p);onSave(p);}} disabled={!age||!bw}>Save Profile →</Btn>
+</div>
+</div>
+);}
+
+// ═══════════════════════════════════════════════════
+// STRENGTH PROFILE MODAL
+// ═══════════════════════════════════════════════════
+function StrengthProfileModal({onClose,onCreateGoal}){
+const profile=DB.getProfile();
+const bodyLog=DB.getBodyLog();
+const recentWeight=bodyLog?.length?bodyLog[bodyLog.length-1].weight:profile.bodyweight;
+const bw=recentWeight;const age=profile.age;
+const [showProfileEdit,setShowProfileEdit]=useState(false);
+const [targetPct,setTargetPct]=useState(80);
+const liftIds=Object.keys(STRENGTH_STANDARDS);
+const liftData=liftIds.map(id=>{
+const h=DB.getEx(id);
+const e1rm=h.bestE1RM||(h.lastWeight&&h.lastReps?Engine.e1rm(h.lastWeight,h.lastReps):null);
+const tiers=getAdjustedStandards(id,bw,age);
+const percentile=e1rm!==null?getPercentile(e1rm,id,bw,age):null;
+const tierLabel=e1rm!==null?getTierLabel(e1rm,id,bw,age):null;
+const target=getTargetForPercentile(targetPct,id,bw,age);
+const s=STRENGTH_STANDARDS[id];
+return{id,label:s.label,unit:s.unit,e1rm,tiers,percentile,tierLabel,target};
+});
+const logged=liftData.filter(l=>l.percentile!==null);
+const avgPct=logged.length?Math.round(logged.reduce((a,l)=>a+l.percentile,0)/logged.length):null;
+const weakest=logged.length?[...logged].sort((a,b)=>a.percentile-b.percentile)[0]:null;
+const strongest=logged.length?[...logged].sort((a,b)=>b.percentile-a.percentile)[0]:null;
+const tierColor=pct=>pct>=80?C.green:pct>=50?C.blue:pct>=20?C.amber:C.red;
+const tierName=pct=>pct>=95?'Elite':pct>=80?'Advanced':pct>=50?'Intermediate':pct>=20?'Novice':'Beginner';
+return(
+<div style={{position:'fixed',inset:0,zIndex:200,display:'flex',flexDirection:'column',justifyContent:'flex-end'}}>
+{showProfileEdit&&<ProfileSetupModal onSave={()=>setShowProfileEdit(false)} onClose={()=>setShowProfileEdit(false)}/>}
+<div onClick={onClose} style={{position:'absolute',inset:0,background:'#00000088'}}/>
+<div style={{position:'relative',background:C.bg1,borderRadius:'20px 20px 0 0',maxHeight:'92vh',display:'flex',flexDirection:'column',animation:'slideUpFull 0.35s cubic-bezier(.32,.72,0,1)'}}>
+<div style={{padding:'20px 20px 12px',display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexShrink:0,borderBottom:`1px solid ${C.border}`}}>
+<div>
+<Label>Population Comparison</Label>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Strength Profile</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:4}}>
+{bw}kg · Age {age} · Age-adjusted
+<button onClick={()=>setShowProfileEdit(true)} style={{background:'none',border:'none',color:C.blue,cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,marginLeft:8}}>edit</button>
+</div>
+</div>
+<button onClick={onClose} style={{background:'none',border:'none',color:C.t2,fontSize:22,cursor:'pointer',padding:4}}>×</button>
+</div>
+<div style={{overflowY:'auto',padding:'16px 20px 32px',flex:1}}>
+{avgPct!==null&&(
+<div style={{background:C.bg2,borderRadius:14,padding:'16px',marginBottom:16,display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10}}>
+<div style={{textAlign:'center'}}><Label>Overall</Label>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:26,color:tierColor(avgPct),marginTop:6}}>{avgPct}<span style={{fontSize:11,color:C.t2}}>th</span></div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{tierName(avgPct)}</div>
+</div>
+<div style={{textAlign:'center'}}><Label>Strongest</Label>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.green,marginTop:6,lineHeight:1.3}}>{strongest?.label}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{strongest?.percentile}th pct</div>
+</div>
+<div style={{textAlign:'center'}}><Label>Needs Work</Label>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.amber,marginTop:6,lineHeight:1.3}}>{weakest?.label}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>{weakest?.percentile}th pct</div>
+</div>
+</div>
+)}
+<Label color={C.t1}>Your Lifts vs Population</Label>
+<div style={{display:'flex',flexDirection:'column',gap:12,marginTop:10,marginBottom:20}}>
+{liftData.map(l=>{
+const col=l.percentile!==null?tierColor(l.percentile):C.bg3;
+const isWeak=weakest?.id===l.id&&logged.length>1;
+return(
+<div key={l.id} style={{background:C.bg2,border:`1px solid ${isWeak?C.amber+'44':C.border}`,borderRadius:12,padding:'12px 14px'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:8}}>
+<div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:C.t0}}>{l.label}</div>
+{l.e1rm!==null?(
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>
+e1RM: <span style={{color:col}}>{l.e1rm}kg</span>
+{l.tierLabel&&<span style={{marginLeft:8,color:col}}>{l.tierLabel}</span>}
+{isWeak&&<span style={{marginLeft:8,color:C.amber}}>⚠ weakest lift</span>}
+</div>
+):(
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:2}}>Not yet logged — set a baseline first</div>
+)}
+</div>
+<div style={{textAlign:'right',flexShrink:0,marginLeft:12}}>
+{l.percentile!==null?(
+<><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:22,color:col,lineHeight:1}}>{l.percentile}<span style={{fontSize:10,color:C.t2}}>th</span></div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>percentile</div></>
+):(
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2}}>—</div>
+)}
+</div>
+</div>
+<div style={{position:'relative',height:6,background:C.bg3,borderRadius:3,overflow:'hidden',marginBottom:6}}>
+{l.percentile!==null&&<div style={{position:'absolute',left:0,top:0,height:'100%',width:`${l.percentile}%`,background:`linear-gradient(90deg,${col}88,${col})`,borderRadius:3,transition:'width 0.8s ease'}}/>}
+</div>
+<div style={{display:'flex',justifyContent:'space-between'}}>
+{['Beg','Nov','Int','Adv','Elite'].map((t,i)=>(
+<div key={t} style={{textAlign:'center',flex:1}}>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:l.tiers?C.t2:C.bg3}}>{t}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:C.t2}}>{l.tiers?.[i]}{l.tiers?'kg':''}</div>
+</div>
+))}
+</div>
+</div>
+);})}
+</div>
+<div style={{background:C.green+'0e',border:`1px solid ${C.green}33`,borderRadius:14,padding:'16px'}}>
+<Label color={C.green}>Set a Population Goal</Label>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:6,marginBottom:16,lineHeight:1.6}}>
+Instead of a flat weight, set a target percentile. The app calculates the required weight for your age and bodyweight — and updates it as you change.
+</div>
+<Label color={C.t1}>I want to be in the top</Label>
+<div style={{display:'flex',gap:8,marginTop:8,marginBottom:16,flexWrap:'wrap'}}>
+{[{pct:95,label:'Top 5%',sub:'Elite'},{pct:90,label:'Top 10%',sub:'Advanced'},{pct:80,label:'Top 20%',sub:'Advanced'},{pct:50,label:'Top 50%',sub:'Intermediate'},{pct:20,label:'Top 80%',sub:'Novice'}].map(({pct,label,sub})=>(
+<button key={pct} onClick={()=>setTargetPct(pct)} style={{background:targetPct===pct?C.green+'22':'transparent',border:`1px solid ${targetPct===pct?C.green+'66':C.border}`,borderRadius:8,padding:'8px 12px',cursor:'pointer',transition:'all 0.15s'}}>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:targetPct===pct?C.green:C.t0}}>{label}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2}}>{sub}</div>
+</button>
+))}
+</div>
+<Label color={C.t1}>Your targets at {bw}kg · Age {age}</Label>
+<div style={{display:'flex',flexDirection:'column',gap:8,marginTop:8,marginBottom:16}}>
+{liftData.map(l=>{
+const alreadyThere=l.percentile!==null&&l.percentile>=targetPct;
+return(
+<div key={l.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'10px 12px',background:alreadyThere?C.green+'14':C.bg2,borderRadius:10,border:`1px solid ${alreadyThere?C.green+'33':C.border}`}}>
+<div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{l.label}</div>
+{l.e1rm!==null&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>Current: {l.e1rm}kg e1RM</div>}
+</div>
+<div style={{textAlign:'right',display:'flex',alignItems:'center',gap:10}}>
+<div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:alreadyThere?C.green:C.t0}}>{alreadyThere?'✓':l.target+'kg'}</div>
+{!alreadyThere&&l.e1rm!==null&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.amber}}>{l.target>l.e1rm?`+${(l.target-l.e1rm).toFixed(1)}kg needed`:''}</div>}
+</div>
+{!alreadyThere&&EX[l.id]&&(
+<button onClick={()=>onCreateGoal({exerciseId:l.id,title:`Top ${100-targetPct}% ${l.label}`,emoji:['bench_press','incline_bench','db_bench'].includes(l.id)?'🏋️':l.id.includes('squat')||l.id==='squat'?'🦵':l.id==='rdl'?'⚡':l.id==='ohp'?'🎯':l.id.includes('row')?'💪':'💪',targetValue:l.target,targetPercentile:targetPct,unit:'kg',type:'strength',isPercentileGoal:true,accessoryIds:GOAL_EXERCISE_CHAINS[l.id]?.accessories||[]})}
+style={{background:C.green+'18',border:`1px solid ${C.green}44`,borderRadius:8,padding:'6px 10px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green,flexShrink:0}}>
++ Add
+</button>
+)}
+</div>
+</div>
+);
+})}
+</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,lineHeight:1.7}}>
+⟳ Target weights recalculate automatically when your bodyweight changes in your body log.
+</div>
+</div>
+</div>
+</div>
+</div>
+);}
+
+// ═══════════════════════════════════════════════════
 // GOALS SCREEN
 // ═══════════════════════════════════════════════════
 function GoalsScreen(){
@@ -2048,8 +2305,18 @@ const [loading,setLoading]=useState(true);
 
 useEffect(()=>{
 const g=DB.getGoals();
-setGoals(g);
-// Load history for all goal exercises
+const profile=DB.getProfile();
+const bodyLog=DB.getBodyLog();
+const bw=bodyLog?.length?bodyLog[bodyLog.length-1].weight:profile.bodyweight;
+let goalsUpdated=false;
+const recalculated=g.map(goal=>{
+if(goal.targetPercentile&&goal.exerciseId){
+const newTarget=getTargetForPercentile(goal.targetPercentile,goal.exerciseId,bw,profile.age);
+if(newTarget&&Math.abs(newTarget-goal.targetValue)>0.5){goalsUpdated=true;return{...goal,targetValue:newTarget};}
+}
+return goal;
+});
+if(goalsUpdated){setGoals(recalculated);DB.saveGoals(recalculated);}else{setGoals(g);}
 const hist={};
 const exIds=new Set(g.map(g=>g.exerciseId).filter(Boolean));
 exIds.forEach(id=>{hist[id]=DB.getEx(id);});
