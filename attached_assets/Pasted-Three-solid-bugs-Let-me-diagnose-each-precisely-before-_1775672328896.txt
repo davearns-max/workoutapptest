@@ -1,0 +1,239 @@
+Three solid bugs. Let me diagnose each precisely before writing the fix.
+Bug 1 — Lost workout on tab switch
+The entire workout state lives in React useState. The moment you navigate away, React unmounts WorkoutScreen and the state is gone. Fix: continuously write workout state to localStorage on every change, and on mount check if there’s a saved session to resume.
+Bug 2 — Wrong weight for shoulder press
+Your OHP e1RM is under 50kg. For 12 reps at RPE 8 (meaning 2 reps in reserve = 14-rep effective max), the correct back-calculation is:
+50 / (1 + 14/30) = ~34kg
+It’s suggesting 52kg, which means it’s taking your last logged weight and just incrementing it — completely ignoring the e1RM and the fact that 12 reps is a very different scheme to your baseline. The suggestWeight function needs to always back-solve from e1RM when a target rep count is provided, not just when reps differ by more than 1.
+Bug 3 — Supersets have no logging
+The superset pair is shown as a label but when you finish the primary exercise’s set, you go straight to the rest timer. The paired exercise never gets its own set logger, weight input, or set counter. Fix: after logging a set on a superset exercise, route to the paired exercise’s set logger before starting the rest timer.
+
+Here’s the patch — give this to the Replit Agent:
+
+Fix 1 — Workout persistence. In WorkoutScreen, add these changes:
+Add a save/restore hook at the top of WorkoutScreen:
+
+// After the state declarations in WorkoutScreen, add:
+const SESSION_KEY = 'active_workout';
+
+// Save state to localStorage on every meaningful change
+useEffect(() => {
+  if (phase !== 'idle' && phase !== 'complete' && phase !== 'rating' && session) {
+    DB.set(SESSION_KEY, { phase, session, exIdx, setIdx, loggedSets, hist, startTime: startRef.current });
+  }
+  if (phase === 'idle') DB.set(SESSION_KEY, null);
+}, [phase, exIdx, setIdx, loggedSets]);
+
+// On mount, check for a saved in-progress workout
+useEffect(() => {
+  const saved = DB.get(SESSION_KEY);
+  if (saved?.session && saved?.phase && saved.phase !== 'complete') {
+    setSession(saved.session);
+    setPhase(saved.phase);
+    setExIdx(saved.exIdx || 0);
+    setSetIdx(saved.setIdx || 0);
+    setLoggedSets(saved.loggedSets || {});
+    setHist(saved.hist || {});
+    startRef.current = saved.startTime || Date.now();
+  }
+}, []);
+
+
+Also update reset() to clear the saved session:
+
+const reset = () => {
+  DB.set(SESSION_KEY, null);
+  setPhase('idle'); setSession(null); setExIdx(0); setSetIdx(0);
+  setLoggedSets({}); setHist({}); setSessionRecord(null);
+};
+
+
+And on the idle screen, if there’s a saved session, show a resume card:
+
+// In the idle phase JSX, before the Generate button:
+{(() => {
+  const saved = DB.get('active_workout');
+  if (!saved?.session) return null;
+  return (
+    <div style={{background:C.amber+'14',border:`1px solid ${C.amber}44`,borderRadius:12,padding:'14px 16px',marginBottom:12}}>
+      <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.amber,letterSpacing:'0.1em',marginBottom:6}}>IN PROGRESS</div>
+      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:4}}>{saved.session.sessionLabel} — Resume?</div>
+      <div style={{fontFamily:"'Outfit',sans-serif",fontSize:12,color:C.t1,marginBottom:12}}>
+        Exercise {(saved.exIdx||0)+1} of {saved.session.exercises?.length} · Set {(saved.setIdx||0)+1}
+      </div>
+      <div style={{display:'flex',gap:8}}>
+        <Btn onClick={()=>DB.set('active_workout',null)||window.location.reload()} variant="ghost" small>Discard</Btn>
+        <Btn onClick={()=>{
+          const s=DB.get('active_workout');
+          setSession(s.session);setPhase(s.phase);setExIdx(s.exIdx||0);
+          setSetIdx(s.setIdx||0);setLoggedSets(s.loggedSets||{});setHist(s.hist||{});
+          startRef.current=s.startTime||Date.now();
+        }} variant="amber" small>Resume Session →</Btn>
+      </div>
+    </div>
+  );
+})()}
+
+
+Fix 2 — Weight suggestion always back-solves from e1RM. Replace Engine.suggestWeight entirely:
+
+suggestWeight(h, cat, targetReps) {
+  // targetReps: the rep scheme we're programming for this session
+  const tReps = targetReps || h.lastReps || 5;
+  const rpe = parseInt(h.lastRPE) || 8;
+  // RPE 8 = 2 reps in reserve, so effective total reps = targetReps + 2
+  const effectiveReps = tReps + 2;
+
+  // If we have a stored e1RM, always back-solve from it
+  // This handles baseline entries (e.g. 50kg × 22 reps → e1RM 87kg)
+  // as well as rep scheme changes between sessions
+  if (h.bestE1RM) {
+    const w = h.bestE1RM / (1 + effectiveReps / 30);
+    return Math.round(w * 4) / 4;
+  }
+
+  // No e1RM yet — estimate from last logged set and apply progression
+  if (!h.lastWeight) return null;
+  const inc = cat === 'compound' ? 2.5 : 1.25;
+  let w = h.lastWeight;
+  if (rpe <= 5) w *= 1.075;
+  else if (rpe === 6) w *= 1.05;
+  else if (rpe === 7) w *= 1.025;
+  else if (rpe === 8) w += inc;
+  else if (rpe >= 10) w *= 0.95;
+  // For rpe 9 hold weight
+  return Math.round(w * 4) / 4;
+},
+
+
+Also update every call to Engine.suggestWeight(h, cat) in WorkoutScreen to pass the target reps:
+
+// In swapEx:
+suggestedWeight: Engine.suggestWeight(hist[newId]||{}, EX[newId].cat, EX[newId].reps) || EX[newId].def
+
+// In generate fallback:
+suggestedWeight: Engine.suggestWeight(histories[id], EX[id].cat, EX[id].reps) || EX[id].def
+
+// In the overview card sug calculation:
+const sug = ex.suggestedWeight || Engine.suggestWeight(h, ex.cat, ex.targetReps) || ex.def;
+
+// In SetLogger:
+const sug = Engine.suggestWeight(history, exercise.cat, exercise.reps);
+
+
+Fix 3 — Superset logging. In WorkoutScreen, update handleLogSet:
+
+const handleLogSet = (setData) => {
+  const ex = session.exercises[exIdx];
+  setLoggedSets(prev => ({...prev, [`${exIdx}-${setIdx}`]: {...setData, exerciseId:ex.id, exerciseName:ex.name}}));
+
+  const h = hist[ex.id] || {};
+  const e1 = Engine.e1rm(setData.weight, setData.reps);
+  const isPR = e1 > (h.bestE1RM || 0);
+  const upd = {...h, id:ex.id, lastWeight:setData.weight, lastRPE:setData.rpe, lastReps:setData.reps,
+    bestWeight:Math.max(setData.weight, h.bestWeight||0),
+    bestE1RM:Math.max(e1, h.bestE1RM||0),
+    e1rmHistory:[...(h.e1rmHistory||[]).slice(-11),{value:e1,date:new Date().toISOString()}],
+    sessionCount:(h.sessionCount||0)+1,
+    plateau:Engine.plateau([...(h.e1rmHistory||[]).slice(-2),{value:e1}])};
+  DB.saveEx(ex.id, upd); setHist(p=>({...p,[ex.id]:upd}));
+  if (isPR) setPR({exerciseName:ex.name, e1rm:e1, weight:setData.weight, reps:setData.reps});
+
+  const pNote = Engine.progressNote(setData.rpe); setProgressionNote(pNote);
+  const cNote = Engine.betweenSetCoach(setData, setIdx+1, ex.targetSets, ex.name); setBetweenSetNote(cNote);
+  setRestSecs(Engine.rest(ex.cat, setData.rpe, whoop.recovery));
+
+  const supersetPartnerId = ex.superset || ex.supersetWith;
+  const partnerIdx = session.exercises.findIndex((e,i) => i !== exIdx && (e.id === supersetPartnerId || e.superset === ex.id));
+
+  const lastSet = setIdx >= ex.targetSets - 1;
+  const lastEx = exIdx >= session.exercises.length - 1;
+
+  // If this exercise has a superset partner and the partner hasn't been
+  // logged for this set yet, route to the partner before rest
+  if (supersetPartnerId && partnerIdx !== -1 && !loggedSets[`${partnerIdx}-${setIdx}`]) {
+    setSupersetTarget({ partnerIdx, setIdx });
+    setPhase('superset_partner');
+  } else {
+    setSupersetTarget(null);
+    setPhase(lastSet && lastEx ? 'resting_final' : 'resting');
+  }
+};
+
+
+Add supersetTarget state at the top of WorkoutScreen:
+
+const [supersetTarget, setSupersetTarget] = useState(null);
+
+
+Add the superset_partner phase handler (paste after the warmup phase):
+
+if (phase === 'superset_partner' && supersetTarget) {
+  const { partnerIdx, setIdx: sIdx } = supersetTarget;
+  const partnerEx = session.exercises[partnerIdx];
+  const partnerHist = hist[partnerEx?.id] || {};
+  if (!partnerEx) { setPhase('resting'); return null; }
+  return (
+    <div style={{animation:'fadeIn 0.2s ease'}}>
+      {showRPE && <RPEModal onClose={()=>setShowRPE(false)}/>}
+      {showTechnique && <TechniquePanel exerciseId={partnerEx.id} exerciseName={partnerEx.name} onClose={()=>setShowTechnique(false)}/>}
+      <div style={{padding:'16px 18px 12px'}}>
+        <div style={{background:C.purple+'14',border:`1px solid ${C.purple}44`,borderRadius:10,padding:'10px 14px',marginBottom:12}}>
+          <div style={{fontFamily:"'DM Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.1em',marginBottom:3}}>SUPERSET — NO REST</div>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1}}>Complete this set immediately, then rest</div>
+        </div>
+      </div>
+      <div style={{padding:'0 18px 10px'}}>
+        <Card glow={C.purple}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+            <div>
+              <Pill color={C.purple} small>superset pair</Pill>
+              <div style={{fontFamily:"'Outfit',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:8}}>{partnerEx.name}</div>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{partnerEx.muscles?.join(' · ')}</div>
+            </div>
+            <div style={{textAlign:'right'}}>
+              <Label>Set</Label>
+              <div style={{fontFamily:"'DM Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{sIdx+1}<span style={{fontSize:14,color:C.t2}}>/{partnerEx.targetSets||4}</span></div>
+            </div>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+            {[
+              {l:'Suggested',v:`${partnerEx.suggestedWeight||Engine.suggestWeight(partnerHist,partnerEx.cat,partnerEx.targetReps)||partnerEx.def}kg`,c:C.green},
+              {l:'Target Reps',v:partnerEx.targetReps||partnerEx.reps,c:C.t0},
+              {l:'Target RPE',v:partnerEx.targetRPE||partnerEx.rpe,c:C.amber}
+            ].map(({l,v,c})=>(
+              <div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'DM Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
+            ))}
+          </div>
+          {partnerHist.lastWeight && <div style={{fontFamily:"'DM Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {partnerHist.lastWeight}kg × {partnerHist.lastReps} @ RPE {partnerHist.lastRPE}</div>}
+        </Card>
+        <div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
+          <Label color={C.blue}>Coach</Label>
+          <div style={{fontFamily:"'Outfit',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{partnerEx.coachNote||'Control the eccentric. Full range every rep.'}</div>
+        </div>
+      </div>
+      <SetLogger
+        exercise={partnerEx}
+        history={partnerHist}
+        setNum={sIdx+1}
+        totalSets={partnerEx.targetSets||4}
+        onLog={(setData)=>{
+          setLoggedSets(prev=>({...prev,[`${partnerIdx}-${sIdx}`]:{...setData,exerciseId:partnerEx.id,exerciseName:partnerEx.name}}));
+          const h2=hist[partnerEx.id]||{};
+          const e1b=Engine.e1rm(setData.weight,setData.reps);
+          const upd2={...h2,id:partnerEx.id,lastWeight:setData.weight,lastRPE:setData.rpe,lastReps:setData.reps,bestWeight:Math.max(setData.weight,h2.bestWeight||0),bestE1RM:Math.max(e1b,h2.bestE1RM||0),e1rmHistory:[...(h2.e1rmHistory||[]).slice(-11),{value:e1b,date:new Date().toISOString()}],sessionCount:(h2.sessionCount||0)+1};
+          DB.saveEx(partnerEx.id,upd2);setHist(p=>({...p,[partnerEx.id]:upd2}));
+          setSupersetTarget(null);
+          const lastSet=setIdx>=session.exercises[exIdx].targetSets-1;
+          const lastEx=exIdx>=session.exercises.length-1;
+          setPhase(lastSet&&lastEx?'resting_final':'resting');
+        }}
+        onShowRPE={()=>setShowRPE(true)}
+        onShowTechnique={()=>setShowTechnique(true)}
+      />
+    </div>
+  );
+}
+
+
+Three targeted fixes, no full file replacement needed. The workout persistence one is the most important — it means losing your tab will never lose a session again.​​​​​​​​​​​​​​​​

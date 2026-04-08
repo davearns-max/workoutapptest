@@ -307,20 +307,18 @@ saveProfile(p) {return DB.set('profile',p);},
 // ═══════════════════════════════════════════════════
 const Engine={
 suggestWeight(h,cat,targetReps){
-if(!h?.lastWeight)return null;
-const tReps=targetReps||5;
-// Always derive from bestE1RM when available — it only ever increases (Math.max on every log)
-// so it represents the true strength ceiling regardless of which rep scheme was last used
-if(h.bestE1RM){
+const tReps=targetReps||h.lastReps||5;
+const rpe=parseInt(h.lastRPE)||8;
 const effectiveReps=tReps+2; // RPE 8 = 2 reps in reserve
-const base=h.bestE1RM/(1+effectiveReps/30);
-return Math.round(base*4)/4;
+if(h.bestE1RM){
+const w=h.bestE1RM/(1+effectiveReps/30);
+return Math.round(w*4)/4;
 }
-// No e1RM yet — standard RPE-based progressive overload from last session
-const rpe=parseInt(h.lastRPE)||8,inc=cat==='compound'?2.5:1.25;
+if(!h.lastWeight)return null;
+const inc=cat==='compound'?2.5:1.25;
 let w=h.lastWeight;
 if(rpe<=5)w*=1.075;else if(rpe===6)w*=1.05;else if(rpe===7)w*=1.025;
-else if(rpe===8)w+=inc;else if(rpe===9)w=w;else w*=0.95;
+else if(rpe===8)w+=inc;else if(rpe>=10)w*=0.95;
 return Math.round(w*4)/4;
 },
 e1rm(w,r){return Math.round(w*(1+r/30)*10)/10;},
@@ -1032,7 +1030,7 @@ return(
 <button onClick={e=>{e.stopPropagation();setOpen(o=>!o);}} style={{background:open?C.amber+'20':'transparent',border:`1px solid ${open?C.amber+'55':C.border}`,borderRadius:7,padding:'5px 10px',cursor:'pointer',fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:open?C.amber:C.t2}}>⇄ swap {alts.length}</button>
 {open&&<div style={{position:'absolute',top:'100%',right:0,zIndex:50,background:C.bg1,border:`1px solid ${C.border}`,borderRadius:12,padding:8,width:260,marginTop:6,boxShadow:'0 8px 32px #00000066',animation:'slideUp 0.2s ease'}}>
 <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,padding:'4px 8px 8px',letterSpacing:'0.12em',borderBottom:`1px solid ${C.border}`,marginBottom:6}}>ALTERNATIVES</div>
-{alts.map(id=>{const ex=EX[id],h=histories[id]||{};const sug=Engine.suggestWeight(h,ex.cat);return(
+{alts.map(id=>{const ex=EX[id],h=histories[id]||{};const sug=Engine.suggestWeight(h,ex.cat,ex.reps);return(
 <button key={id} onClick={()=>{onSwap(id);setOpen(false);}} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'8px 10px',borderRadius:8,textAlign:'left',display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
 <div style={{flex:1}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:C.t0}}>{ex.name}</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,marginTop:2}}>{ex.muscles.join(' · ')}{ex.superset?` · superset with ${EX[ex.superset]?.name}`:''}</div></div>
 {(sug||h.lastWeight)&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:C.green,marginLeft:8,flexShrink:0}}>{sug||h.lastWeight}kg</div>}
@@ -1588,8 +1586,26 @@ const [showRating,setShowRating]=useState(false);
 const [showLibrary,setShowLibrary]=useState(false);
 const [noteExercise,setNoteExercise]=useState(null); // {id,name}
 const [editMode,setEditMode]=useState(false);
+const [supersetTarget,setSupersetTarget]=useState(null);
 const startRef=useRef(null);
 const t=tier(whoop.recovery);
+const SESSION_KEY='active_workout';
+
+useEffect(()=>{
+if(phase!=='idle'&&phase!=='complete'&&phase!=='rating'&&session){
+DB.set(SESSION_KEY,{phase,session,exIdx,setIdx,loggedSets,hist,startTime:startRef.current});
+}
+if(phase==='idle')DB.set(SESSION_KEY,null);
+},[phase,exIdx,setIdx,loggedSets]);
+
+useEffect(()=>{
+const saved=DB.get(SESSION_KEY);
+if(saved?.session&&saved?.phase&&saved.phase!=='complete'){
+setSession(saved.session);setPhase(saved.phase);setExIdx(saved.exIdx||0);
+setSetIdx(saved.setIdx||0);setLoggedSets(saved.loggedSets||{});setHist(saved.hist||{});
+startRef.current=saved.startTime||Date.now();
+}
+},[]);
 
 const swapEx=(atIdx,newId)=>setSession(prev=>{const exs=[...prev.exercises];exs[atIdx]={...EX[newId],id:newId,targetSets:exs[atIdx].targetSets,targetReps:exs[atIdx].targetReps,targetRPE:exs[atIdx].targetRPE,suggestedWeight:Engine.suggestWeight(hist[newId]||{},EX[newId].cat,exs[atIdx].targetReps||EX[newId].reps)||EX[newId].def};return{...prev,exercises:exs};});
 
@@ -1688,8 +1704,14 @@ if(isPR)setPR({exerciseName:ex.name,e1rm:e1,weight:setData.weight,reps:setData.r
 const pNote=Engine.progressNote(setData.rpe);setProgressionNote(pNote);
 const cNote=Engine.betweenSetCoach(setData,setIdx+1,ex.targetSets,ex.name);setBetweenSetNote(cNote);
 setRestSecs(Engine.rest(ex.cat,setData.rpe,whoop.recovery));
+const supersetPartnerId=ex.superset||ex.supersetWith;
+const partnerIdx=session.exercises.findIndex((e,i)=>i!==exIdx&&(e.id===supersetPartnerId||e.superset===ex.id));
 const last=setIdx>=ex.targetSets-1,lastEx=exIdx>=session.exercises.length-1;
-setPhase(last&&lastEx?'resting_final':'resting');
+if(supersetPartnerId&&partnerIdx!==-1&&!loggedSets[`${partnerIdx}-${setIdx}`]){
+setSupersetTarget({partnerIdx,setIdx});setPhase('superset_partner');
+}else{
+setSupersetTarget(null);setPhase(last&&lastEx?'resting_final':'resting');
+}
 };
 
 const handleRestDone=()=>{
@@ -1706,11 +1728,22 @@ const rec={sessionLabel:session.sessionLabel,summary:session.summary,completedAt
 DB.saveSess(rec);setSessionRecord(rec);setSession(p=>({...p,_record:rec}));setPhase('rating');
 };
 
-const reset=()=>{setPhase('idle');setSession(null);setExIdx(0);setSetIdx(0);setLoggedSets({});setHist({});setSessionRecord(null);};
+const reset=()=>{DB.set(SESSION_KEY,null);setPhase('idle');setSession(null);setExIdx(0);setSetIdx(0);setLoggedSets({});setHist({});setSessionRecord(null);};
 
 if(phase==='idle')return(
 <div style={{padding:'28px 20px 100px',animation:'fadeIn 0.3s ease'}}>
 <div style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:800,color:C.t0,marginBottom:16,letterSpacing:'-0.02em'}}>Train</div>
+{(()=>{const saved=DB.get(SESSION_KEY);if(!saved?.session)return null;return(
+<div style={{background:C.amber+'14',border:`1px solid ${C.amber}44`,borderRadius:12,padding:'14px 16px',marginBottom:12}}>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.amber,letterSpacing:'0.1em',marginBottom:6}}>IN PROGRESS</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.t0,marginBottom:4}}>{saved.session.sessionLabel} — Resume?</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,marginBottom:12}}>Exercise {(saved.exIdx||0)+1} of {saved.session.exercises?.length} · Set {(saved.setIdx||0)+1}</div>
+<div style={{display:'flex',gap:8}}>
+<Btn onClick={()=>{DB.set(SESSION_KEY,null);window.location.reload();}} variant="ghost" small>Discard</Btn>
+<Btn onClick={()=>{const s=DB.get(SESSION_KEY);setSession(s.session);setPhase(s.phase);setExIdx(s.exIdx||0);setSetIdx(s.setIdx||0);setLoggedSets(s.loggedSets||{});setHist(s.hist||{});startRef.current=s.startTime||Date.now();}} variant="amber" small>Resume Session →</Btn>
+</div>
+</div>
+);})()}
 <Card glow={t.color} style={{marginBottom:12}}>
 <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:6}}>
 <div style={{width:10,height:10,borderRadius:'50%',background:t.color,boxShadow:`0 0 10px ${t.color}`,animation:'glow 2s ease infinite'}}/>
@@ -1830,6 +1863,68 @@ if(phase==='overview')return(
 );
 
 if(phase==='warmup')return<WarmupScreen exercises={session.exercises} onComplete={()=>setPhase('active')}/>;
+
+if(phase==='superset_partner'&&supersetTarget){
+const{partnerIdx,setIdx:sIdx}=supersetTarget;
+const partnerEx=session.exercises[partnerIdx];
+const partnerHist=hist[partnerEx?.id]||{};
+if(!partnerEx){setPhase('resting');return null;}
+const lastSet=sIdx>=session.exercises[exIdx].targetSets-1;
+const lastEx=exIdx>=session.exercises.length-1;
+return(
+<div style={{animation:'fadeIn 0.2s ease'}}>
+{showRPE&&<RPEModal onClose={()=>setShowRPE(false)}/>}
+{showTechnique&&<TechniquePanel exerciseId={partnerEx.id} exerciseName={partnerEx.name} onClose={()=>setShowTechnique(false)}/>}
+<div style={{padding:'16px 18px 12px'}}>
+<div style={{background:C.purple+'14',border:`1px solid ${C.purple}44`,borderRadius:10,padding:'10px 14px',marginBottom:12}}>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.purple,letterSpacing:'0.1em',marginBottom:3}}>SUPERSET — NO REST</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1}}>Complete this set immediately, then rest</div>
+</div>
+</div>
+<div style={{padding:'0 18px 10px'}}>
+<Card glow={C.purple}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:12}}>
+<div>
+<Pill color={C.purple} small>superset pair</Pill>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:20,fontWeight:700,color:C.t0,marginTop:8}}>{partnerEx.name}</div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:3}}>{partnerEx.muscles?.join(' · ')}</div>
+</div>
+<div style={{textAlign:'right'}}>
+<Label>Set</Label>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:28,color:C.t0,lineHeight:1}}>{sIdx+1}<span style={{fontSize:14,color:C.t2}}>/{partnerEx.targetSets||4}</span></div>
+</div>
+</div>
+<div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:8}}>
+{[{l:'Suggested',v:`${partnerEx.suggestedWeight||Engine.suggestWeight(partnerHist,partnerEx.cat,partnerEx.targetReps)||partnerEx.def}kg`,c:C.green},{l:'Target Reps',v:partnerEx.targetReps||partnerEx.reps,c:C.t0},{l:'Target RPE',v:partnerEx.targetRPE||partnerEx.rpe,c:C.amber}].map(({l,v,c})=>(
+<div key={l} style={{background:C.bg0,borderRadius:8,padding:'8px 6px',textAlign:'center'}}><Label>{l}</Label><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:16,color:c,marginTop:4}}>{v}</div></div>
+))}
+</div>
+{partnerHist.lastWeight&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:8}}>Last: {partnerHist.lastWeight}kg × {partnerHist.lastReps} @ RPE {partnerHist.lastRPE}</div>}
+</Card>
+{partnerEx.coachNote&&<div style={{background:C.blue+'10',border:`1px solid ${C.blue}28`,borderRadius:10,padding:'10px 14px',margin:'10px 0'}}>
+<Label color={C.blue}>Coach</Label>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:4,lineHeight:1.5}}>{partnerEx.coachNote}</div>
+</div>}
+</div>
+<SetLogger
+exercise={partnerEx}
+history={partnerHist}
+setNum={sIdx+1}
+totalSets={partnerEx.targetSets||4}
+onLog={(setData)=>{
+setLoggedSets(prev=>({...prev,[`${partnerIdx}-${sIdx}`]:{...setData,exerciseId:partnerEx.id,exerciseName:partnerEx.name}}));
+const h2=hist[partnerEx.id]||{};
+const e1b=Engine.e1rm(setData.weight,setData.reps);
+const upd2={...h2,id:partnerEx.id,lastWeight:setData.weight,lastRPE:setData.rpe,lastReps:setData.reps,bestWeight:Math.max(setData.weight,h2.bestWeight||0),bestE1RM:Math.max(e1b,h2.bestE1RM||0),e1rmHistory:[...(h2.e1rmHistory||[]).slice(-11),{value:e1b,date:new Date().toISOString()}],sessionCount:(h2.sessionCount||0)+1};
+DB.saveEx(partnerEx.id,upd2);setHist(p=>({...p,[partnerEx.id]:upd2}));
+setSupersetTarget(null);
+setPhase(lastSet&&lastEx?'resting_final':'resting');
+}}
+onShowRPE={()=>setShowRPE(true)}
+onShowTechnique={()=>setShowTechnique(true)}
+/>
+</div>
+);}
 
 if(phase==='resting'||phase==='resting_final'){
 const ex=session.exercises[exIdx];
