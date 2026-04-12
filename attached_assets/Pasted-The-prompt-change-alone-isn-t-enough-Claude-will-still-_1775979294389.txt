@@ -1,0 +1,139 @@
+The prompt change alone isn’t enough — Claude will still gravitate toward familiar exercises unless we also enforce variety programmatically. The real issue is two things happening together:
+	1.	The prompt constraint is a suggestion, not a hard rule
+	2.	The fallback (when AI fails) has no variety logic at all
+The most reliable fix is to pre-filter the candidate exercise pool in code before it even reaches Claude. Send this to the Replit Agent as a complete replacement for the generate function:
+
+const generate = async () => {
+  setPhase('generating');
+  try {
+    const prevSess = DB.getSessions(14);
+    const wv = weekVol(prevSess);
+    const histories = {};
+    Object.keys(EX).forEach(id => { histories[id] = DB.getEx(id); });
+
+    // ── Volume debt sorted highest first ──
+    const debt = Object.entries(MUSCLE_TARGETS)
+      .map(([m, target]) => ({ m, done: wv[m]||0, target, debt: (target)-(wv[m]||0) }))
+      .sort((a, b) => b.debt - a.debt);
+    const volCtx = debt.map(d => `${d.m}:${d.done}/${d.target}(debt:${d.debt})`).join(', ');
+
+    // ── Last session: what was trained ──
+    const lastSession = DB.getSessions(1)[0];
+    const lastExIds = lastSession?.exercises?.map(e => e.id) || [];
+    const lastLabel = lastSession?.sessionLabel || 'none';
+    const daysSinceLast = lastSession?.completedAt
+      ? Math.round((Date.now() - new Date(lastSession.completedAt).getTime()) / 86400000)
+      : null;
+
+    // ── Active goals ──
+    const activeGoals = DB.getGoals().filter(g => g.status !== 'paused').sort((a, b) => a.priority - b.priority);
+    const p1Ids = activeGoals.filter(g => g.priority === 1 && g.exerciseId).map(g => g.exerciseId);
+    const goalCtx = activeGoals.map(g => {
+      const h = g.exerciseId ? histories[g.exerciseId] : {};
+      const chain = g.exerciseId ? GOAL_EXERCISE_CHAINS[g.exerciseId] : null;
+      return `P${g.priority} "${g.title}" → primary:${g.exerciseId||'n/a'} target:${g.targetValue}${g.unit} current:${h.bestE1RM ? Math.round(h.bestE1RM)+'kg e1RM' : h.lastWeight ? h.lastWeight+'kg' : 'not logged'}${g.gated?` [GATED: ${g.gateLabel}]`:''} accessories:[${chain?.accessories?.slice(0,4).join(',')||''}]`;
+    }).join('\n');
+
+    // ── Candidate accessory exercises: exclude last session, pick muscles in debt ──
+    const debtMuscles = debt.filter(d => d.debt > 0).map(d => d.m);
+    const candidates = Object.entries(EX)
+      .filter(([id, ex]) => {
+        if (p1Ids.includes(id)) return false;           // handled separately
+        if (lastExIds.includes(id)) return false;        // no repeats
+        if (ex.cat === 'compound') return true;          // always consider compounds
+        return ex.muscles?.some(m => debtMuscles.includes(m)); // accessories must hit debt muscles
+      })
+      .map(([id]) => id);
+
+    const exCtx = [...p1Ids, ...candidates].map(id => {
+      const h = histories[id];
+      const sug = Engine.suggestWeight(h, EX[id]?.cat, EX[id]?.reps);
+      return `${id}: last=${h.lastWeight||EX[id]?.def}kg rpe=${h.lastRPE||'?'} suggest=${sug||h.lastWeight||EX[id]?.def}kg`;
+    }).join('\n');
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1600,
+        messages: [{
+          role: 'user',
+          content: `Elite S&C coach. Generate a personalised workout session.
+
+ATHLETE: Advanced, recomp, 84kg ~20% BF
+WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h
+LAST SESSION: "${lastLabel}" ${daysSinceLast !== null ? daysSinceLast + ' days ago' : ''} — exercises used: ${lastExIds.join(', ') || 'none'}
+WEEKLY VOLUME (done/target/debt): ${volCtx}
+EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
+
+ACTIVE GOALS:
+${goalCtx}
+
+CANDIDATE EXERCISES ONLY — you MUST choose from this list (pre-filtered to avoid repeats and hit muscle debt):
+${exCtx}
+
+STRICT RULES:
+1. MUST include these P1 goal exercises — non-negotiable: ${p1Ids.join(', ') || 'none'}
+2. DO NOT use any of these exercises from the last session: ${lastExIds.join(', ') || 'none'}
+3. Remaining 3-4 slots MUST target the highest-debt muscles: ${debtMuscles.slice(0,4).join(', ') || 'balanced'}
+4. ${t.label === 'RED' ? 'DELOAD: 70% of suggested weights, drop 1 set per exercise' : 'FULL intensity'}
+5. 5-7 exercises total, compounds first, accessories after
+6. Superset pairs where applicable: tricep_pushdown+cable_curl, face_pull+lateral_raise
+7. All exercise IDs must come from: ${Object.keys(EX).join(', ')}
+
+Return ONLY JSON (no markdown):
+{"sessionLabel":"Push|Pull|Legs|Upper|Lower|Full Body","summary":"one sentence — mention which muscle groups are the focus today and why","exercises":[{"id":"exact_id","targetSets":4,"targetReps":5,"suggestedWeight":82.5,"targetRPE":8,"coachNote":"one specific cue","goalTag":"goal title or null"}]}`
+        }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.find(b => b.type === 'text')?.text || '{}';
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    const enriched = { ...parsed, exercises: parsed.exercises.map(e => ({ ...EX[e.id], ...e })) };
+    setHist(histories); setSession(enriched); startRef.current = Date.now(); setPhase('overview');
+
+  } catch (err) {
+    console.error(err);
+    // Fallback: also avoids last session exercises
+    const activeGoals = DB.getGoals().filter(g => g.status !== 'paused');
+    const p1Ex = activeGoals.filter(g => g.priority === 1 && g.exerciseId).map(g => g.exerciseId).filter(id => EX[id]);
+    const lastSession = DB.getSessions(1)[0];
+    const lastExIds = lastSession?.exercises?.map(e => e.id) || [];
+    const wv = weekVol(DB.getSessions(14));
+    const debtMuscles = Object.entries(MUSCLE_TARGETS)
+      .map(([m, t]) => ({ m, debt: t - (wv[m]||0) }))
+      .filter(d => d.debt > 0)
+      .sort((a, b) => b.debt - a.debt)
+      .map(d => d.m);
+    const histories = {};
+    Object.keys(EX).forEach(id => { histories[id] = DB.getEx(id); });
+
+    // Pick accessories that hit debt muscles and weren't in last session
+    const accessories = Object.entries(EX)
+      .filter(([id, ex]) => !p1Ex.includes(id) && !lastExIds.includes(id) && ex.muscles?.some(m => debtMuscles.includes(m)))
+      .slice(0, 4)
+      .map(([id]) => id);
+
+    const fallbackIds = [...(p1Ex.length ? p1Ex : ['bench_press']), ...accessories].slice(0, 6);
+    const fb = {
+      sessionLabel: 'Session',
+      summary: `Targeting ${debtMuscles.slice(0,3).join(', ')} — highest volume debt this week.`,
+      exercises: fallbackIds.map(id => ({
+        ...EX[id], id,
+        suggestedWeight: Engine.suggestWeight(histories[id], EX[id].cat, EX[id].reps) || EX[id].def,
+        targetSets: 4, targetReps: EX[id].reps, targetRPE: EX[id].rpe
+      }))
+    };
+    setHist(histories); setSession(fb); startRef.current = Date.now(); setPhase('overview');
+  }
+};
+
+
+The key changes versus before:
+	•	Pre-filtering in code — last session’s exercises are removed from the candidate pool before Claude sees them, so it physically can’t pick them
+	•	Volume debt passed with actual numbers — Chest:14/14(debt:0), Lats:0/16(debt:16) not just muscle names
+	•	Candidate list explicitly listed — Claude gets the pre-filtered exercise IDs, not the full library
+	•	Fallback also avoids repeats — previously the fallback always returned the same 6 exercises regardless of history
+	•	Summary explains why — the session label will now say “Targeting Lats, Hamstrings, Biceps” so you can see the logic​​​​​​​​​​​​​​​​

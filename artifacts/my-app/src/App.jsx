@@ -1646,65 +1646,103 @@ return{...prev,exercises:exs};
 const generate=async()=>{
 setPhase('generating');
 try{
-const prevSess=DB.getSessions(14);const wv=weekVol(prevSess);
-const volCtx=Object.entries(wv).map(([m,done])=>`${m}: ${done}/${MUSCLE_TARGETS[m]}`).join(', ');
-const debt=Object.entries(wv).map(([m,done])=>({m,done,target:MUSCLE_TARGETS[m]||0,debt:(MUSCLE_TARGETS[m]||0)-done})).sort((a,b)=>b.debt-a.debt);
+const prevSess=DB.getSessions(14);
+const wv=weekVol(prevSess);
 const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat,EX[id].reps);return`${id}: last=${h.lastWeight||EX[id].def}kg×${h.lastReps||EX[id].reps}reps rpe=${h.lastRPE||'?'} e1RM=${h.bestE1RM?Math.round(h.bestE1RM)+'kg':'—'} suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
+
+// ── Volume debt sorted highest first ──
+const debt=Object.entries(MUSCLE_TARGETS)
+.map(([m,target])=>({m,done:wv[m]||0,target,debt:target-(wv[m]||0)}))
+.sort((a,b)=>b.debt-a.debt);
+const volCtx=debt.map(d=>`${d.m}:${d.done}/${d.target}(debt:${d.debt})`).join(', ');
+
+// ── Last session ──
 const lastSession=DB.getSessions(1)[0];
 const lastExIds=lastSession?.exercises?.map(e=>e.id)||[];
+const lastLabel=lastSession?.sessionLabel||'none';
 const daysSinceLast=lastSession?.completedAt?Math.round((Date.now()-new Date(lastSession.completedAt).getTime())/86400000):null;
 
-  // Load active goals dynamically
-  const activeGoals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
-  const goalCtx=activeGoals.map(g=>{
-    const h=g.exerciseId?histories[g.exerciseId]:{};
-    const chain=g.exerciseId?GOAL_EXERCISE_CHAINS[g.exerciseId]:null;
-    return `P${g.priority} ${g.emoji} "${g.title}" → exercise:${g.exerciseId||'n/a'} target:${g.targetValue}${g.unit} current:${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not logged'}${g.gated?` [GATED: ${g.gateLabel}]`:''} accessories:[${chain?.accessories?.slice(0,4).join(',')||''}]`;
-  }).join('\n');
-  const primaryGoalExIds=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId);
+// ── Active goals ──
+const activeGoals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
+const p1Ids=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId);
+const goalCtx=activeGoals.map(g=>{
+const h=g.exerciseId?histories[g.exerciseId]:{};
+const chain=g.exerciseId?GOAL_EXERCISE_CHAINS[g.exerciseId]:null;
+return `P${g.priority} "${g.title}" → primary:${g.exerciseId||'n/a'} target:${g.targetValue}${g.unit} current:${h.bestE1RM?Math.round(h.bestE1RM)+'kg e1RM':h.lastWeight?h.lastWeight+'kg':'not logged'}${g.gated?` [GATED: ${g.gateLabel}]`:''} accessories:[${chain?.accessories?.slice(0,4).join(',')||''}]`;
+}).join('\n');
 
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate personalised workout session.
+// ── Candidate exercises: exclude last session, pick debt muscles ──
+const debtMuscles=debt.filter(d=>d.debt>0).map(d=>d.m);
+const candidates=Object.entries(EX)
+.filter(([id,ex])=>{
+if(p1Ids.includes(id))return false;
+if(lastExIds.includes(id))return false;
+if(ex.cat==='compound')return true;
+return ex.muscles?.some(m=>debtMuscles.includes(m));
+})
+.map(([id])=>id);
+
+const exCtx=[...p1Ids,...candidates].map(id=>{
+const h=histories[id]||{};
+const sug=Engine.suggestWeight(h,EX[id]?.cat,EX[id]?.reps);
+return`${id}: last=${h.lastWeight||EX[id]?.def}kg rpe=${h.lastRPE||'?'} suggest=${sug||h.lastWeight||EX[id]?.def}kg`;
+}).join('\n');
+
+const apiRes=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1600,messages:[{role:'user',content:`Elite S&C coach. Generate a personalised workout session.
 
 ATHLETE: Advanced, recomp, 84kg ~20% BF
 WHOOP: Recovery ${whoop.recovery}/100 (${t.label}), HRV ${whoop.hrv}ms, Sleep ${whoop.sleepHours}h
-WEEKLY VOLUME (done/target): ${volCtx}
-EXERCISE HISTORY: ${exCtx}
+LAST SESSION: "${lastLabel}" ${daysSinceLast!==null?daysSinceLast+' days ago':''} — exercises used: ${lastExIds.join(', ')||'none'}
+WEEKLY VOLUME (done/target/debt): ${volCtx}
 EQUIPMENT: Barbell, rack, dumbbells, cable machine, pull-up bar
 
-ACTIVE GOALS (drive exercise selection):
+ACTIVE GOALS:
 ${goalCtx}
 
-RULES:
-- LAST SESSION (${daysSinceLast!==null?daysSinceLast+' days ago':'unknown'}): ${lastExIds.join(', ')||'none'}. Do NOT repeat these primary exercises unless they serve a P1 goal.
-- VOLUME DEBT priority order for accessory/secondary selection: ${debt.filter(d=>d.debt>0).map(d=>`${d.m}(-${d.debt})`).join(', ')||'all on track'}. Pick exercises that hit these muscles.
-- HARD REQUIREMENT: Every Priority 1 goal MUST have its primary exercise in this session, regardless of volume debt. Do not substitute a different muscle group.
-- Priority 1 primary exercises are NON-NEGOTIABLE: ${primaryGoalExIds.join(', ')||'see goals above'}
-- Fill remaining 2-3 slots with accessories for those goals AND muscles furthest behind on volume
-- Volume debt should influence accessory selection only — never replace a goal's primary lift
-- ${t.label==='RED'?'DELOAD: 70% of suggested weights, remove 1 set per exercise':'FULL intensity: use all suggested weights'}
-- 5-7 exercises, compounds first
-- Superset pairs where possible: tricep_pushdown+cable_curl, face_pull+lateral_raise
-- IDs MUST be from: ${Object.keys(EX).join(', ')}
+CANDIDATE EXERCISES ONLY — you MUST choose from this list (pre-filtered to avoid repeats and hit muscle debt):
+${exCtx}
+
+STRICT RULES:
+1. MUST include these P1 goal exercises — non-negotiable: ${p1Ids.join(', ')||'none'}
+2. DO NOT use any of these exercises from the last session: ${lastExIds.join(', ')||'none'}
+3. Remaining 3-4 slots MUST target the highest-debt muscles: ${debtMuscles.slice(0,4).join(', ')||'balanced'}
+4. ${t.label==='RED'?'DELOAD: 70% of suggested weights, drop 1 set per exercise':'FULL intensity'}
+5. 5-7 exercises total, compounds first, accessories after
+6. Superset pairs where applicable: tricep_pushdown+cable_curl, face_pull+lateral_raise
+7. All exercise IDs must come from: ${Object.keys(EX).join(', ')}
 
 Return ONLY JSON (no markdown):
-{"sessionLabel":"Push|Pull|Legs|Upper|Lower|Full Body","summary":"one sentence describing this session's goal focus","exercises":[{"id":"exact_id","targetSets":4,"targetReps":5,"suggestedWeight":82.5,"targetRPE":8,"coachNote":"one specific cue","goalTag":"goal title or null"}]}`}]})});
+{"sessionLabel":"Push|Pull|Legs|Upper|Lower|Full Body","summary":"one sentence — mention which muscle groups are the focus today and why","exercises":[{"id":"exact_id","targetSets":4,"targetReps":5,"suggestedWeight":82.5,"targetRPE":8,"coachNote":"one specific cue","goalTag":"goal title or null"}]}`}]})});
 
-  const data=await res.json();
-  const raw=data.content.find(b=>b.type==='text')?.text||'{}';
-  const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
-  const enriched={...parsed,exercises:parsed.exercises.map(e=>({...EX[e.id],...e}))};
-  setHist(histories);setSession(enriched);startRef.current=Date.now();setPhase('overview');
+const data=await apiRes.json();
+const raw=data.content.find(b=>b.type==='text')?.text||'{}';
+const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
+const enriched={...parsed,exercises:parsed.exercises.map(e=>({...EX[e.id],...e}))};
+setHist(histories);setSession(enriched);startRef.current=Date.now();setPhase('overview');
+
 }catch(err){
-  console.error(err);
-  const activeGoals=DB.getGoals().filter(g=>g.status!=='paused');
-  const p1Ex=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId).filter(id=>EX[id]);
-  const fallbackIds=[...(p1Ex.length?p1Ex:['bench_press']),'squat','ohp','face_pull','tricep_pushdown'].slice(0,6);
-  const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
-  const fb={sessionLabel:'Session',summary:`Programme built around your active goals: ${activeGoals.map(g=>g.title).join(', ')||'general training'}.`,exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat,EX[id].reps)||EX[id].def,targetSets:4,targetReps:EX[id].reps,targetRPE:EX[id].rpe}))};
-  setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
+console.error(err);
+// Fallback: also avoids last session exercises
+const activeGoals=DB.getGoals().filter(g=>g.status!=='paused');
+const p1Ex=activeGoals.filter(g=>g.priority===1&&g.exerciseId).map(g=>g.exerciseId).filter(id=>EX[id]);
+const lastSess=DB.getSessions(1)[0];
+const lastExIdsFb=lastSess?.exercises?.map(e=>e.id)||[];
+const wv=weekVol(DB.getSessions(14));
+const debtMusclesFb=Object.entries(MUSCLE_TARGETS)
+.map(([m,tgt])=>({m,debt:tgt-(wv[m]||0)}))
+.filter(d=>d.debt>0).sort((a,b)=>b.debt-a.debt).map(d=>d.m);
+const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
+const accessories=Object.entries(EX)
+.filter(([id,ex])=>!p1Ex.includes(id)&&!lastExIdsFb.includes(id)&&ex.muscles?.some(m=>debtMusclesFb.includes(m)))
+.slice(0,4).map(([id])=>id);
+const fallbackIds=[...(p1Ex.length?p1Ex:['bench_press']),...accessories].slice(0,6);
+const fb={
+sessionLabel:'Session',
+summary:`Targeting ${debtMusclesFb.slice(0,3).join(', ')||'general training'} — highest volume debt this week.`,
+exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat,EX[id].reps)||EX[id].def,targetSets:4,targetReps:EX[id].reps,targetRPE:EX[id].rpe}))
+};
+setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
 }
-
 };
 
 const handleLogSet=(setData)=>{
