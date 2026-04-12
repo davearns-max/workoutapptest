@@ -182,6 +182,14 @@ function useWHOOP(){
     window.addEventListener('message',handler);
     return()=>window.removeEventListener('message',handler);
   },[fetchData]);
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search);
+    if(params.get('whoop')==='connected'){
+      window.history.replaceState({},'','/');
+      setLoading(true);
+      fetchData();
+    }
+  },[fetchData]);
   return{whoop,needsAuth,loading,refetchWhoop:fetchData};
 }
 const MUSCLE_TARGETS={Chest:14,Lats:16,'Upper Back':14,Shoulders:12,Quads:14,Hamstrings:12,Biceps:12,Triceps:12,Core:10};
@@ -1640,8 +1648,12 @@ setPhase('generating');
 try{
 const prevSess=DB.getSessions(14);const wv=weekVol(prevSess);
 const volCtx=Object.entries(wv).map(([m,done])=>`${m}: ${done}/${MUSCLE_TARGETS[m]}`).join(', ');
+const debt=Object.entries(wv).map(([m,done])=>({m,done,target:MUSCLE_TARGETS[m]||0,debt:(MUSCLE_TARGETS[m]||0)-done})).sort((a,b)=>b.debt-a.debt);
 const histories={};Object.keys(EX).forEach(id=>{histories[id]=DB.getEx(id);});
 const exCtx=Object.keys(EX).filter(id=>EX[id].cat==='compound').map(id=>{const h=histories[id];const sug=Engine.suggestWeight(h,EX[id].cat,EX[id].reps);return`${id}: last=${h.lastWeight||EX[id].def}kg×${h.lastReps||EX[id].reps}reps rpe=${h.lastRPE||'?'} e1RM=${h.bestE1RM?Math.round(h.bestE1RM)+'kg':'—'} suggest=${sug||h.lastWeight||EX[id].def}kg`;}).join('\n');
+const lastSession=DB.getSessions(1)[0];
+const lastExIds=lastSession?.exercises?.map(e=>e.id)||[];
+const daysSinceLast=lastSession?.completedAt?Math.round((Date.now()-new Date(lastSession.completedAt).getTime())/86400000):null;
 
   // Load active goals dynamically
   const activeGoals=DB.getGoals().filter(g=>g.status!=='paused').sort((a,b)=>a.priority-b.priority);
@@ -1664,6 +1676,8 @@ ACTIVE GOALS (drive exercise selection):
 ${goalCtx}
 
 RULES:
+- LAST SESSION (${daysSinceLast!==null?daysSinceLast+' days ago':'unknown'}): ${lastExIds.join(', ')||'none'}. Do NOT repeat these primary exercises unless they serve a P1 goal.
+- VOLUME DEBT priority order for accessory/secondary selection: ${debt.filter(d=>d.debt>0).map(d=>`${d.m}(-${d.debt})`).join(', ')||'all on track'}. Pick exercises that hit these muscles.
 - HARD REQUIREMENT: Every Priority 1 goal MUST have its primary exercise in this session, regardless of volume debt. Do not substitute a different muscle group.
 - Priority 1 primary exercises are NON-NEGOTIABLE: ${primaryGoalExIds.join(', ')||'see goals above'}
 - Fill remaining 2-3 slots with accessories for those goals AND muscles furthest behind on volume

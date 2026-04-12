@@ -1,0 +1,52 @@
+Two clear root causes.
+Bug 1 — Volume debt is read correctly but the prompt doesn’t tell Claude what you did last session. So Claude has no reason not to repeat the same exercises. The volume debt says “train lats” but the prompt doesn’t say “you already did bench/squat/OHP yesterday — don’t repeat those.” Fix: pass last session’s exercise IDs explicitly as a “do not repeat” constraint.
+Bug 2 — The /callback route in server.js returns a success message but has no link back. The OAuth redirect lands on a server-rendered page and there’s no way out. Fix: the callback should auto-redirect to the app URL, or at minimum render a button that does.
+
+Fix 1 — In WorkoutScreen, update the generate function prompt.
+Find this line in your generate function:
+
+const exCtx = Object.keys(EX).filter(...)
+
+
+Add this just after it:
+
+const lastSession = DB.getSessions(1)[0];
+const lastExIds = lastSession?.exercises?.map(e => e.id) || [];
+const daysSinceLast = lastSession?.completedAt
+  ? Math.round((Date.now() - new Date(lastSession.completedAt).getTime()) / 86400000)
+  : null;
+
+
+Then in the prompt string, add these two lines to the RULES section:
+
+- LAST SESSION (${daysSinceLast !== null ? daysSinceLast + ' days ago' : 'unknown'}): ${lastExIds.join(', ') || 'none'}. Do NOT repeat these primary exercises unless they serve a P1 goal.
+- VOLUME DEBT priority order for accessory/secondary selection: ${debt.filter(d=>d.debt>0).map(d=>`${d.m}(−${d.debt})`).join(', ')||'all on track'}. Pick exercises that hit these muscles.
+
+
+Also pass debt into that scope — add this right after the volCtx line:
+
+const debt = Object.entries(wv).map(([m,done])=>({m,done,target:MUSCLE_TARGETS[m]||0,debt:(MUSCLE_TARGETS[m]||0)-done})).sort((a,b)=>b.debt-a.debt);
+
+
+Fix 2 — Send this to the Replit Agent:
+“In server.js, find the /callback route. After storing the access token, instead of sending a success message, redirect to the app’s root URL with a success flag:
+
+res.redirect('/?whoop=connected');
+
+
+Then in src/App.jsx, in the useWHOOP hook’s useEffect that listens for messages, also add a check on mount for the URL parameter:
+
+useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('whoop') === 'connected') {
+    // Clean URL
+    window.history.replaceState({}, '', '/');
+    // Trigger data fetch
+    fetchData();
+  }
+}, [fetchData]);
+
+
+This means after WHOOP connects, the user lands back on the app dashboard automatically with data loading, instead of a dead success page.”
+
+Both fixes are small and targeted — no risk to anything else. The workout variety fix in particular will make a meaningful difference once there’s real session history building up, since Claude will start deliberately rotating muscle focus each session.​​​​​​​​​​​​​​​​
