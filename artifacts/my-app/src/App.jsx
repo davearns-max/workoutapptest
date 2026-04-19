@@ -112,17 +112,17 @@ cable_curl:['barbell_curl','hammer_curl'],
 db_lunge:['goblet_squat','bulgarian_split_squat'],
 };
 
-// Per-exercise warmup progressions (bar ramp-ups for compounds)
+// Per-exercise warmup progressions — pct is fraction of suggestedWeight (null = bodyweight/bar)
 const WARMUPS={
-bench_press:[{name:'Bar × 10',sets:'1×10',note:'Groove bar path, feel retraction'},{name:'50% × 5',sets:'1×5',note:'Light — perfect form only'},{name:'70% × 3',sets:'1×3',note:'Building intensity'},{name:'85% × 1',sets:'1×1',note:'Prime CNS — then working weight'}],
-incline_bench:[{name:'Bar × 10 Incline',sets:'1×10',note:'Groove incline bar path'},{name:'60% × 5',sets:'1×5',note:'Build to working weight'}],
-close_grip_bench:[{name:'Bar × 10 Close-Grip',sets:'1×10',note:'Elbows tucked, wrists over elbows'},{name:'60% × 5',sets:'1×5',note:'Feel the tricep load'}],
-squat:[{name:'Goblet Squat',sets:'2×10 light',note:'Groove depth, elbows up'},{name:'Adductor Rockback',sets:'10 each side',note:'Groin mobility for full depth'},{name:'Bar × 10',sets:'1×10',note:'Bar position, brace practice'},{name:'50% × 5',sets:'1×5',note:'Build the pattern'},{name:'75% × 2',sets:'1×2',note:'Get tight — then working weight'}],
-weighted_pullup:[{name:'Bodyweight Pull-Up × 3',sets:'1×3',note:'Feel the movement before adding weight'},{name:'Jump & Lower × 3',sets:'1×3',note:'Slow 4-second negative — load the tendon'}],
-rdl:[{name:'Hip Hinge with Dowel',sets:'2×10',note:'Rod stays on spine — no hinge compensation'},{name:'50% × 8',sets:'1×8',note:'Feel hamstring stretch at bottom'}],
-ohp:[{name:'Bar × 10',sets:'1×10',note:'Bar travels vertical — core stays braced'},{name:'60% × 5',sets:'1×5',note:'Build to working weight'}],
-barbell_row:[{name:'Bar × 10 Row',sets:'1×10',note:'Hinge first — then row, no jerking'},{name:'50% × 8',sets:'1×8',note:'Initiate with scapular retraction'}],
-dips:[{name:'Bodyweight Dip × 5',sets:'1×5',note:'Full ROM — chest forward, slight lean'},{name:'Ring Hold',sets:'20s',note:'Build shoulder stability before loading'}],
+bench_press:[{name:'Bar × 10',sets:'1×10',note:'Groove bar path, feel retraction',pct:null,kg:20},{name:'50% × 5',sets:'1×5',note:'Light — perfect form only',pct:0.5},{name:'70% × 3',sets:'1×3',note:'Building intensity',pct:0.7},{name:'85% × 1',sets:'1×1',note:'Prime CNS — then working weight',pct:0.85}],
+incline_bench:[{name:'Bar × 10 Incline',sets:'1×10',note:'Groove incline bar path',pct:null,kg:20},{name:'60% × 5',sets:'1×5',note:'Build to working weight',pct:0.6}],
+close_grip_bench:[{name:'Bar × 10 Close-Grip',sets:'1×10',note:'Elbows tucked, wrists over elbows',pct:null,kg:20},{name:'60% × 5',sets:'1×5',note:'Feel the tricep load',pct:0.6}],
+squat:[{name:'Goblet Squat',sets:'2×10',note:'Groove depth, elbows up — use light DB',pct:null},{name:'Adductor Rockback',sets:'10 each side',note:'Groin mobility for full depth',pct:null},{name:'Bar × 10',sets:'1×10',note:'Bar position, brace practice',pct:null,kg:20},{name:'50% × 5',sets:'1×5',note:'Build the pattern',pct:0.5},{name:'75% × 2',sets:'1×2',note:'Get tight — then working weight',pct:0.75}],
+weighted_pullup:[{name:'Bodyweight Pull-Up × 3',sets:'1×3',note:'Feel the movement before adding weight',pct:null},{name:'Jump & Lower × 3',sets:'1×3',note:'Slow 4-second negative — load the tendon',pct:null}],
+rdl:[{name:'Hip Hinge with Dowel',sets:'2×10',note:'Rod stays on spine — no hinge compensation',pct:null},{name:'50% × 8',sets:'1×8',note:'Feel hamstring stretch at bottom',pct:0.5}],
+ohp:[{name:'Bar × 10',sets:'1×10',note:'Bar travels vertical — core stays braced',pct:null,kg:20},{name:'60% × 5',sets:'1×5',note:'Build to working weight',pct:0.6}],
+barbell_row:[{name:'Bar × 10 Row',sets:'1×10',note:'Hinge first — then row, no jerking',pct:null,kg:20},{name:'50% × 8',sets:'1×8',note:'Initiate with scapular retraction',pct:0.5}],
+dips:[{name:'Bodyweight Dip × 5',sets:'1×5',note:'Full ROM — chest forward, slight lean',pct:null},{name:'Ring Hold',sets:'20s',note:'Build shoulder stability before loading',pct:null}],
 };
 
 // Muscle-group activation items — added once per muscle group in the session
@@ -387,8 +387,16 @@ musclesDone.add(m);
 });
 // 3. Exercise-specific bar progressions — compounds only, in session order
 exercises.filter(ex=>WARMUPS[ex.id]).forEach(ex=>{
+const workingKg=ex.suggestedWeight||EX[ex.id]?.def||20;
 WARMUPS[ex.id].forEach(w=>{
-if(!seen.has(w.name)){items.push({...w,tag:ex.name||ex.id});seen.add(w.name);}
+if(!seen.has(w.name)){
+// Resolve actual weight: percentage-based or fixed bar weight
+const resolvedKg=w.pct!=null
+?Math.round((workingKg*w.pct)/2.5)*2.5   // round to nearest 2.5kg
+:w.kg!=null?w.kg:null;                     // fixed kg (e.g. 20kg bar) or null
+items.push({...w,tag:ex.name||ex.id,resolvedKg,workingKg});
+seen.add(w.name);
+}
 });
 });
 return items;
@@ -843,7 +851,11 @@ return(
 <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:isDone_i?C.t2:C.t0}}>{w.name}</div>
 {w.tag&&<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:tagColor,background:tagColor+'18',border:`1px solid ${tagColor}33`,borderRadius:4,padding:'1px 5px',letterSpacing:'0.08em',flexShrink:0}}>{w.tag.toUpperCase()}</span>}
 </div>
-<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green,marginBottom:3}}>{w.sets}</div>
+<div style={{display:'flex',alignItems:'baseline',gap:8,marginBottom:3}}>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green}}>{w.sets}</div>
+{w.resolvedKg!=null&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:13,color:isCurrent?C.t0:C.t2,fontWeight:700}}>{w.resolvedKg}<span style={{fontSize:9,color:C.t2}}> kg</span></div>}
+{w.pct!=null&&w.resolvedKg!=null&&<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:C.t2}}>({Math.round(w.pct*100)}% of {w.workingKg}kg)</div>}
+</div>
 <div style={{fontFamily:"'Syne',sans-serif",fontSize:11,color:C.t1,lineHeight:1.5}}>{w.note}</div>
 </div>
 {isCurrent&&<button onClick={()=>setStep(s=>s+1)} style={{background:C.green,border:'none',borderRadius:10,padding:'9px 14px',cursor:'pointer',fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:12,color:C.bg0,flexShrink:0}}>Done ✓</button>}
