@@ -1596,21 +1596,30 @@ const [noteExercise,setNoteExercise]=useState(null); // {id,name}
 const [editMode,setEditMode]=useState(false);
 const [supersetTarget,setSupersetTarget]=useState(null);
 const startRef=useRef(null);
+const loggedSetsRef=useRef({});
 const t=tier(whoop.recovery);
 const SESSION_KEY='active_workout';
 
+// Keep ref in sync so completeSess always reads latest (avoids stale closure)
+useEffect(()=>{loggedSetsRef.current=loggedSets;},[loggedSets]);
+
 useEffect(()=>{
-if(phase!=='idle'&&phase!=='complete'&&phase!=='rating'&&session){
+if((phase==='overview'||phase==='active')&&session){
 DB.set(SESSION_KEY,{phase,session,exIdx,setIdx,loggedSets,hist,startTime:startRef.current});
 }
 if(phase==='idle')DB.set(SESSION_KEY,null);
-},[phase,exIdx,setIdx,loggedSets]);
+},[phase,exIdx,setIdx,loggedSets,session,hist]);
 
+const SAFE_PHASES=['overview','active'];
 useEffect(()=>{
 const saved=DB.get(SESSION_KEY);
 if(saved?.session&&saved?.phase&&saved.phase!=='complete'){
-setSession(saved.session);setPhase(saved.phase);setExIdx(saved.exIdx||0);
-setSetIdx(saved.setIdx||0);setLoggedSets(saved.loggedSets||{});setHist(saved.hist||{});
+setSession(saved.session);
+setPhase(SAFE_PHASES.includes(saved.phase)?saved.phase:'active');
+setExIdx(saved.exIdx||0);
+setSetIdx(saved.setIdx||0);
+setLoggedSets(saved.loggedSets||{});
+setHist(saved.hist||{});
 startRef.current=saved.startTime||Date.now();
 }
 },[]);
@@ -1718,7 +1727,11 @@ const data=await apiRes.json();
 const raw=data.content.find(b=>b.type==='text')?.text||'{}';
 const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
 const enriched={...parsed,exercises:parsed.exercises.map(e=>({...EX[e.id],...e}))};
-setHist(histories);setSession(enriched);startRef.current=Date.now();setPhase('overview');
+// Apply deload in code — don't rely on Claude to reduce sets
+const finalSession=t.label==='RED'
+?{...enriched,_deload:true,exercises:enriched.exercises.map(e=>({...e,targetSets:Math.max(1,(e.targetSets||4)-1),suggestedWeight:Math.round(((e.suggestedWeight||e.def||20)*0.7)*2)/2}))}
+:enriched;
+setHist(histories);setSession(finalSession);startRef.current=Date.now();setPhase('overview');
 
 }catch(err){
 console.error(err);
@@ -1736,11 +1749,14 @@ const accessories=Object.entries(EX)
 .filter(([id,ex])=>!p1Ex.includes(id)&&!lastExIdsFb.includes(id)&&ex.muscles?.some(m=>debtMusclesFb.includes(m)))
 .slice(0,4).map(([id])=>id);
 const fallbackIds=[...(p1Ex.length?p1Ex:['bench_press']),...accessories].slice(0,6);
-const fb={
+const fbBase={
 sessionLabel:'Session',
 summary:`Targeting ${debtMusclesFb.slice(0,3).join(', ')||'general training'} — highest volume debt this week.`,
 exercises:fallbackIds.map(id=>({...EX[id],id,suggestedWeight:Engine.suggestWeight(histories[id],EX[id].cat,EX[id].reps)||EX[id].def,targetSets:4,targetReps:EX[id].reps,targetRPE:EX[id].rpe}))
 };
+const fb=t.label==='RED'
+?{...fbBase,_deload:true,exercises:fbBase.exercises.map(e=>({...e,targetSets:Math.max(1,(e.targetSets||4)-1),suggestedWeight:Math.round(((e.suggestedWeight||e.def||20)*0.7)*2)/2}))}
+:fbBase;
 setHist(histories);setSession(fb);startRef.current=Date.now();setPhase('overview');
 }
 };
@@ -1774,9 +1790,10 @@ setPhase('active');
 };
 
 const completeSess=()=>{
-const dur=Math.round((Date.now()-startRef.current)/60000);
-const all=Object.values(loggedSets);
-const rec={sessionLabel:session.sessionLabel,summary:session.summary,completedAt:new Date().toISOString(),durationMin:dur,totalSets:all.length,totalVolume:all.reduce((a,s)=>a+s.weight*s.reps,0),whoopRecovery:whoop.recovery,exercises:session.exercises.map((ex,i)=>({id:ex.id,name:ex.name,completedSets:Object.keys(loggedSets).filter(k=>k.startsWith(`${i}-`)).length,sets:Object.entries(loggedSets).filter(([k])=>k.startsWith(`${i}-`)).map(([,v])=>v)}))};
+const dur=Math.round((Date.now()-(startRef.current||Date.now()))/60000);
+const ls=loggedSetsRef.current; // always latest, avoids stale closure
+const all=Object.values(ls);
+const rec={sessionLabel:session.sessionLabel,summary:session.summary,completedAt:new Date().toISOString(),durationMin:dur,totalSets:all.length,totalVolume:all.reduce((a,s)=>a+(s.weight||0)*(s.reps||0),0),whoopRecovery:whoop.recovery,exercises:session.exercises.map((ex,i)=>({id:ex.id,name:ex.name,completedSets:Object.keys(ls).filter(k=>k.startsWith(`${i}-`)).length,sets:Object.entries(ls).filter(([k])=>k.startsWith(`${i}-`)).map(([,v])=>v)}))};
 DB.saveSess(rec);setSessionRecord(rec);setSession(p=>({...p,_record:rec}));setPhase('rating');
 };
 
@@ -1792,7 +1809,7 @@ if(phase==='idle')return(
 <div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,marginBottom:12}}>Exercise {(saved.exIdx||0)+1} of {saved.session.exercises?.length} · Set {(saved.setIdx||0)+1}</div>
 <div style={{display:'flex',gap:8}}>
 <Btn onClick={()=>{DB.set(SESSION_KEY,null);window.location.reload();}} variant="ghost" small>Discard</Btn>
-<Btn onClick={()=>{const s=DB.get(SESSION_KEY);setSession(s.session);setPhase(s.phase);setExIdx(s.exIdx||0);setSetIdx(s.setIdx||0);setLoggedSets(s.loggedSets||{});setHist(s.hist||{});startRef.current=s.startTime||Date.now();}} variant="amber" small>Resume Session →</Btn>
+<Btn onClick={()=>{const s=DB.get(SESSION_KEY);const sp=SAFE_PHASES.includes(s.phase)?s.phase:'active';setSession(s.session);setPhase(sp);setExIdx(s.exIdx||0);setSetIdx(s.setIdx||0);setLoggedSets(s.loggedSets||{});setHist(s.hist||{});startRef.current=s.startTime||Date.now();}} variant="amber" small>Resume Session →</Btn>
 </div>
 </div>
 );})()}
@@ -1836,6 +1853,14 @@ if(phase==='overview')return(
   </div>
 
   <div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,lineHeight:1.6,marginBottom:14,padding:'12px 14px',background:C.bg2,borderRadius:10}}>{session.summary}</div>
+
+  {session._deload&&<div style={{background:C.red+'18',border:`1px solid ${C.red}55`,borderRadius:10,padding:'10px 14px',marginBottom:14,display:'flex',alignItems:'flex-start',gap:10}}>
+    <div style={{fontSize:18,lineHeight:1}}>⚠️</div>
+    <div>
+      <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.red,letterSpacing:'0.1em',marginBottom:3}}>DELOAD SESSION</div>
+      <div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>Recovery is RED ({whoop.recovery}%). Weights reduced to 70% · −1 set per exercise to protect recovery.</div>
+    </div>
+  </div>}
 
   {/* Edit mode toggle */}
   <div style={{display:'flex',gap:8,marginBottom:14}}>
