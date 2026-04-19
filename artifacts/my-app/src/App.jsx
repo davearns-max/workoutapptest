@@ -112,14 +112,32 @@ cable_curl:['barbell_curl','hammer_curl'],
 db_lunge:['goblet_squat','bulgarian_split_squat'],
 };
 
+// Per-exercise warmup progressions (bar ramp-ups for compounds)
 const WARMUPS={
-bench_press:[{name:'Band Pull-Apart',sets:'2×15',note:'Activate rear delts, open chest'},{name:'Shoulder CARs',sets:'5 each side',note:'Full rotation, slow and controlled'},{name:'Bar × 10',sets:'1×10',note:'Groove the bar path'},{name:'50% × 5',sets:'1×5',note:'Light weight, perfect form'},{name:'70% × 3',sets:'1×3',note:'Building intensity'},{name:'85% × 1',sets:'1×1',note:'Prime CNS — then working weight'}],
-squat:[{name:'Hip 90/90 Stretch',sets:'60s each side',note:'Open hips before loading'},{name:'Goblet Squat',sets:'2×10 light',note:'Groove depth, elbows up'},{name:'Adductor Rockback',sets:'10 each side',note:'Groin mobility for full depth'},{name:'Bar × 10',sets:'1×10',note:'Feel bar position, brace practice'},{name:'50% × 5',sets:'1×5',note:'Build the pattern'},{name:'75% × 2',sets:'1×2',note:'Get tight, then working weight'}],
-weighted_pullup:[{name:'Dead Hang',sets:'2×30s',note:'Decompress spine, grip hard'},{name:'Scapular Pull-Ups',sets:'2×10',note:'Depress and retract — no arm bend'},{name:'Bodyweight × 3',sets:'1×3',note:'Feel the movement before adding weight'}],
-rdl:[{name:'Cat-Cow',sets:'10 reps',note:'Mobilise lumbar spine'},{name:'Hip Hinge with Dowel',sets:'2×10',note:'Groove hinge — rod stays on spine'},{name:'50% × 8',sets:'1×8',note:'Feel hamstring stretch at bottom'}],
-ohp:[{name:'Thoracic Rotation',sets:'10 each side',note:'Open upper back for pressing'},{name:'Face Pull',sets:'2×15 light',note:'Pre-activate rear delts'},{name:'Bar × 10',sets:'1×10',note:'Groove path, bar travels vertical'},{name:'60% × 5',sets:'1×5',note:'Build to working weight'}],
+bench_press:[{name:'Bar × 10',sets:'1×10',note:'Groove bar path, feel retraction'},{name:'50% × 5',sets:'1×5',note:'Light — perfect form only'},{name:'70% × 3',sets:'1×3',note:'Building intensity'},{name:'85% × 1',sets:'1×1',note:'Prime CNS — then working weight'}],
+incline_bench:[{name:'Bar × 10 Incline',sets:'1×10',note:'Groove incline bar path'},{name:'60% × 5',sets:'1×5',note:'Build to working weight'}],
+close_grip_bench:[{name:'Bar × 10 Close-Grip',sets:'1×10',note:'Elbows tucked, wrists over elbows'},{name:'60% × 5',sets:'1×5',note:'Feel the tricep load'}],
+squat:[{name:'Goblet Squat',sets:'2×10 light',note:'Groove depth, elbows up'},{name:'Adductor Rockback',sets:'10 each side',note:'Groin mobility for full depth'},{name:'Bar × 10',sets:'1×10',note:'Bar position, brace practice'},{name:'50% × 5',sets:'1×5',note:'Build the pattern'},{name:'75% × 2',sets:'1×2',note:'Get tight — then working weight'}],
+weighted_pullup:[{name:'Bodyweight Pull-Up × 3',sets:'1×3',note:'Feel the movement before adding weight'},{name:'Jump & Lower × 3',sets:'1×3',note:'Slow 4-second negative — load the tendon'}],
+rdl:[{name:'Hip Hinge with Dowel',sets:'2×10',note:'Rod stays on spine — no hinge compensation'},{name:'50% × 8',sets:'1×8',note:'Feel hamstring stretch at bottom'}],
+ohp:[{name:'Bar × 10',sets:'1×10',note:'Bar travels vertical — core stays braced'},{name:'60% × 5',sets:'1×5',note:'Build to working weight'}],
+barbell_row:[{name:'Bar × 10 Row',sets:'1×10',note:'Hinge first — then row, no jerking'},{name:'50% × 8',sets:'1×8',note:'Initiate with scapular retraction'}],
+dips:[{name:'Bodyweight Dip × 5',sets:'1×5',note:'Full ROM — chest forward, slight lean'},{name:'Ring Hold',sets:'20s',note:'Build shoulder stability before loading'}],
 };
-const DEFAULT_WARMUP=[{name:'Light Cardio',sets:'3-5 min',note:'Raise core temp'},{name:'Joint Circles',sets:'10 each',note:'Wrists, elbows, shoulders, hips'},{name:'Dynamic Stretch',sets:'30s each',note:'Leg swings, arm circles, torso rotations'}];
+
+// Muscle-group activation items — added once per muscle group in the session
+const WARMUP_BY_MUSCLE={
+'Chest':     [{name:'Band Pull-Apart',sets:'2×15',note:'Open chest, activate rear delts before pressing'}],
+'Shoulders': [{name:'Shoulder CARs',sets:'5 each side',note:'Full controlled rotation — slow and deliberate'}],
+'Triceps':   [{name:'Overhead Tricep Stretch',sets:'30s each side',note:'Extend arm overhead, gentle pull with opposite hand'}],
+'Lats':      [{name:'Dead Hang',sets:'2×30s',note:'Decompress spine — grip hard, shoulders packed'}],
+'Upper Back':[{name:'Scapular Pull-Ups',sets:'2×10',note:'Retract and depress — no arm bend at all'}],
+'Biceps':    [{name:'Wrist Circles + Forearm Stretch',sets:'20s each way',note:'Mobilise wrists and forearms for curling'}],
+'Quads':     [{name:'Hip 90/90 Stretch',sets:'60s each side',note:'Open hip flexors and adductors before loading'}],
+'Hamstrings':[{name:'Cat-Cow',sets:'10 reps',note:'Mobilise lumbar spine — key for hinge patterns'}],
+'Glutes':    [{name:'Glute Bridge',sets:'2×15 bw',note:'Activate glutes before any lower-body loading'}],
+'Core':      [{name:'Dead Bug',sets:'2×8',note:'Brace and breathe — anti-extension practice'}],
+};
 
 const TECHNIQUE={
 bench_press:['5 points of contact: head, upper traps, glutes, both feet flat','Retract and depress scapulae before unracking — hold this throughout','Bar path: slight diagonal from chest toward shoulders, not straight up','Leg drive: push floor away, transfer force through hips to upper back','Touch chest with controlled eccentric — 2-3 seconds down, explosive up','Grip just outside shoulder width, wrists stacked directly over elbows'],
@@ -347,7 +365,34 @@ const mod=rec<34?1.3:rec<67?1.05:0.9;
 return Math.max(30,Math.round((base+rm)*mod));
 },
 plateauNote(id){return{bench_press:'Switch to close-grip bench for 2 sessions — builds lockout.',squat:'Try pause squats at 80% to break weak point at depth.',weighted_pullup:'Add +5kg, drop to 3 reps, or switch to 6-rep range.',rdl:'Switch to deficit RDLs for extra range of motion.'}[id]||'Change rep range to break the stall.';},
-getWarmup(exerciseIds){const mainId=exerciseIds.find(id=>WARMUPS[id]);return mainId?WARMUPS[mainId]:DEFAULT_WARMUP;},
+getWarmup(exercises){
+// 1. Always-on base block
+const BASE=[
+{name:'Light Cardio',sets:'3-5 min',note:'Row, bike or brisk walk — raise core temp before anything else',tag:'Base'},
+{name:'Joint Circles',sets:'10 each direction',note:'Wrists → elbows → shoulders → hips. Go slow, feel range.',tag:'Base'},
+];
+const seen=new Set(BASE.map(b=>b.name));
+const items=[...BASE];
+// 2. Muscle-group activation — one item per muscle group, in order they appear
+const musclesDone=new Set();
+exercises.forEach(ex=>{
+(EX[ex.id]?.muscles||ex.muscles||[]).forEach(m=>{
+if(!musclesDone.has(m)&&WARMUP_BY_MUSCLE[m]){
+WARMUP_BY_MUSCLE[m].forEach(w=>{
+if(!seen.has(w.name)){items.push({...w,tag:m});seen.add(w.name);}
+});
+musclesDone.add(m);
+}
+});
+});
+// 3. Exercise-specific bar progressions — compounds only, in session order
+exercises.filter(ex=>WARMUPS[ex.id]).forEach(ex=>{
+WARMUPS[ex.id].forEach(w=>{
+if(!seen.has(w.name)){items.push({...w,tag:ex.name||ex.id});seen.add(w.name);}
+});
+});
+return items;
+},
 // Detect injury risk flags from RPE trend
 injuryFlags(sessions){
 const flags=[];
@@ -774,29 +819,39 @@ return(
 // ═══════════════════════════════════════════════════
 // WARMUP SCREEN
 // ═══════════════════════════════════════════════════
+const WARMUP_TAG_COLORS={'Base':C.blue,'Chest':C.green,'Shoulders':C.amber,'Triceps':C.purple,'Lats':C.green,'Upper Back':C.blue,'Biceps':C.amber,'Quads':C.green,'Hamstrings':C.amber,'Glutes':C.green,'Core':C.blue};
 function WarmupScreen({exercises,onComplete}){
 const [step,setStep]=useState(0);
-const warmup=Engine.getWarmup(exercises.map(e=>e.id));
+const warmup=Engine.getWarmup(exercises);
 const isDone=step>=warmup.length;
+// Group items to show section headers when the tag changes
 return(
 <div style={{padding:'20px 18px 100px',animation:'fadeIn 0.3s ease'}}>
-<div style={{marginBottom:16}}><Label>Before You Begin</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Warm-Up Protocol</div><div style={{fontFamily:"'Syne',sans-serif",fontSize:13,color:C.t1,marginTop:4}}>Tailored to today's primary lifts.</div></div>
-<div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:20}}><div style={{height:'100%',width:`${(step/warmup.length)*100}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
-<div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:20}}>
-{warmup.map((w,i)=>(
-<div key={i} style={{background:i<step?C.bg3:i===step?C.bg2:C.bg1,border:`1px solid ${i===step?C.green+'55':i<step?C.border:C.border}`,borderRadius:12,padding:'14px 16px',opacity:i>step?0.5:1,transition:'all 0.3s'}}>
-<div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-<div style={{flex:1}}>
-<div style={{display:'flex',alignItems:'center',gap:8,marginBottom:4}}><span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:14,color:i<step?C.green:i===step?C.t0:C.t2}}>{i<step?'✓':i===step?'▶':String(i+1).padStart(2,'0')}</span><div style={{fontFamily:"'Syne',sans-serif",fontSize:14,fontWeight:600,color:i<step?C.t2:C.t0}}>{w.name}</div></div>
-<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:C.green,marginBottom:4}}>{w.sets}</div>
-<div style={{fontFamily:"'Syne',sans-serif",fontSize:12,color:C.t1,lineHeight:1.5}}>{w.note}</div>
+<div style={{marginBottom:4}}><Label>Before You Begin</Label><div style={{fontFamily:"'Syne',sans-serif",fontSize:22,fontWeight:700,color:C.t0,marginTop:4}}>Warm-Up Protocol</div></div>
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:9,color:C.t2,letterSpacing:'0.1em',marginBottom:16}}>{warmup.length} STEPS · COVERING ALL EXERCISES</div>
+<div style={{height:3,background:C.bg2,borderRadius:2,overflow:'hidden',marginBottom:20}}><div style={{height:'100%',width:`${Math.min(100,(step/warmup.length)*100)}%`,background:`linear-gradient(90deg,${C.green},${C.blue})`,transition:'width 0.4s ease',borderRadius:2}}/></div>
+<div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:20}}>
+{warmup.map((w,i)=>{
+const tagColor=WARMUP_TAG_COLORS[w.tag]||C.t2;
+const isDone_i=i<step,isCurrent=i===step;
+return(
+<div key={i} style={{background:isDone_i?C.bg3:isCurrent?C.bg2:C.bg1,border:`1px solid ${isCurrent?C.green+'55':isDone_i?C.bg3:C.border}`,borderRadius:12,padding:'12px 14px',opacity:i>step?0.45:1,transition:'all 0.3s'}}>
+<div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}>
+<div style={{flex:1,minWidth:0}}>
+<div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4,flexWrap:'wrap'}}>
+<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:isDone_i?C.green:isCurrent?C.t0:C.t2,flexShrink:0}}>{isDone_i?'✓':isCurrent?'▶':String(i+1).padStart(2,'0')}</span>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:13,fontWeight:600,color:isDone_i?C.t2:C.t0}}>{w.name}</div>
+{w.tag&&<span style={{fontFamily:"'JetBrains Mono',monospace",fontSize:8,color:tagColor,background:tagColor+'18',border:`1px solid ${tagColor}33`,borderRadius:4,padding:'1px 5px',letterSpacing:'0.08em',flexShrink:0}}>{w.tag.toUpperCase()}</span>}
 </div>
-{i===step&&<button onClick={()=>setStep(s=>s+1)} style={{background:C.green,border:'none',borderRadius:10,padding:'10px 16px',cursor:'pointer',fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:13,color:C.bg0,marginLeft:12,flexShrink:0}}>Done ✓</button>}
+<div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.green,marginBottom:3}}>{w.sets}</div>
+<div style={{fontFamily:"'Syne',sans-serif",fontSize:11,color:C.t1,lineHeight:1.5}}>{w.note}</div>
+</div>
+{isCurrent&&<button onClick={()=>setStep(s=>s+1)} style={{background:C.green,border:'none',borderRadius:10,padding:'9px 14px',cursor:'pointer',fontFamily:"'Syne',sans-serif",fontWeight:700,fontSize:12,color:C.bg0,flexShrink:0}}>Done ✓</button>}
 </div>
 </div>
-))}
+);})}
 </div>
-{isDone?<div style={{animation:'slideUp 0.3s ease'}}><div style={{background:C.green+'14',border:`1px solid ${C.green}44`,borderRadius:12,padding:'14px 16px',marginBottom:14,textAlign:'center'}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.green}}>✓ Warm-up complete</div></div><Btn onClick={onComplete}>Start Working Sets →</Btn></div>:
+{isDone?<div style={{animation:'slideUp 0.3s ease'}}><div style={{background:C.green+'14',border:`1px solid ${C.green}44`,borderRadius:12,padding:'14px 16px',marginBottom:14,textAlign:'center'}}><div style={{fontFamily:"'Syne',sans-serif",fontSize:15,fontWeight:600,color:C.green}}>✓ All done — CNS primed</div><div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:10,color:C.t2,marginTop:4}}>{exercises.length} EXERCISES COVERED</div></div><Btn onClick={onComplete}>Start Working Sets →</Btn></div>:
 <Btn onClick={onComplete} variant="ghost">Skip Warm-Up</Btn>}
 </div>
 );
