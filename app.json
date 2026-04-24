@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Apex",
+    "slug": "apex-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "apex",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#05070B"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.apex.workout",
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "Apex reads workout, recovery, and body composition data to personalize your training.",
+        "NSHealthUpdateUsageDescription": "Apex saves your logged workouts to Apple Health."
+      }
+    },
+    "android": {
+      "package": "com.apex.workout",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#05070B"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

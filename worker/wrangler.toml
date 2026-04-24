@@ -1,0 +1,12 @@
+name = "apex-whoop-proxy"
+main = "whoop-proxy.ts"
+compatibility_date = "2025-01-01"
+
+# Public, non-secret. Set to your WHOOP client ID.
+# Override locally with `wrangler dev --var WHOOP_CLIENT_ID=...`
+[vars]
+WHOOP_CLIENT_ID = "REPLACE_ME"
+ALLOWED_ORIGIN = "*"
+
+# Secret — set with: wrangler secret put WHOOP_CLIENT_SECRET
+# Do NOT commit secrets to this file.
